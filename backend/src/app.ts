@@ -6,6 +6,10 @@ import authRoutes from './routes/auth.routes';
 import retailerRoutes from './routes/retailer.routes';
 import distributorRoutes from './routes/distributor.routes';
 
+import adminRoutes from './routes/admin.routes';
+import orderRoutes from './routes/order.routes';
+import webhookRoutes from './routes/webhook.routes';
+
 dotenv.config();
 
 const app = express();
@@ -18,13 +22,20 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json());
+app.use(express.json({
+  verify: (req: any, res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // Routing mounts
 app.use('/auth', authRoutes);
 app.use('/retailer', retailerRoutes);
+app.use('/retailer', orderRoutes);
 app.use('/distributor', distributorRoutes);
+app.use('/admin', adminRoutes);
+app.use('/webhooks', webhookRoutes);
 
 // Base health check route
 app.get('/health', (req: Request, res: Response) => {
