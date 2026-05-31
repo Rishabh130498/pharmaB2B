@@ -1,0 +1,56 @@
+import express, { Request, Response, NextFunction } from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import authRoutes from './routes/auth.routes';
+
+dotenv.config();
+
+const app = express();
+
+// Security and standard Express middleware
+app.use(helmet());
+app.use(cors({
+  origin: '*', // Allow all origins during development
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Routing mounts
+app.use('/auth', authRoutes);
+
+// Base health check route
+app.get('/health', (req: Request, res: Response) => {
+  res.status(200).json({ success: true, message: 'Server is running healthily.' });
+});
+
+// 404 Route handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: {
+      code: 'NOT_FOUND',
+      message: `Resource not found: ${req.method} ${req.url}`
+    }
+  });
+});
+
+// Global error handler middleware
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error('Unhandled Server Error:', err);
+
+  const statusCode = err.status || err.statusCode || 500;
+  
+  res.status(statusCode).json({
+    success: false,
+    error: {
+      code: err.code || 'INTERNAL_SERVER_ERROR',
+      message: err.message || 'An unexpected error occurred. Please try again later.'
+    }
+  });
+});
+
+export default app;
