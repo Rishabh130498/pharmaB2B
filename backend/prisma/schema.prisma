@@ -72,6 +72,7 @@ model Retailer {
   userId                  String        @unique @map("user_id")
   storeName               String        @map("store_name")
   proprietorName          String        @map("proprietor_name")
+  legalName               String?       @map("legal_name")
   address                 String
   pincode                 String        // Udaipur: 31xxxx
   gstin                   String        // 15-digit GSTIN

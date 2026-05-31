@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.routes';
+import retailerRoutes from './routes/retailer.routes';
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routing mounts
 app.use('/auth', authRoutes);
+app.use('/retailer', retailerRoutes);
 
 // Base health check route
 app.get('/health', (req: Request, res: Response) => {
