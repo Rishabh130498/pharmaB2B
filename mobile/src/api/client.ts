@@ -1,0 +1,454 @@
+import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { Platform } from 'react-native';
+import { storageService } from '../utils/storage';
+import { useAuthStore } from '../store/authStore';
+
+// Toggle mock mode here
+const USE_MOCK = true;
+
+const baseURL = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+
+const client = axios.create({
+  baseURL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request Interceptor: Attach JWT
+client.interceptors.request.use(
+  (config) => {
+    const token = storageService.getToken();
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response Interceptor: Handle errors
+client.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    
+    // Auto-logout on 401
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      try {
+        const refreshFunc = useAuthStore.getState().refreshToken;
+        const newToken = await refreshFunc();
+        if (newToken && originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return client(originalRequest);
+        }
+      } catch (refreshErr) {
+        console.warn('Auto refresh failed, logging out...');
+        useAuthStore.getState().logout();
+      }
+    }
+    
+    // Show console alert for rate limits or access denied in dev
+    if (error.response?.status === 429) {
+      console.warn('⚠️ Rate limit exceeded! Please wait.');
+    } else if (error.response?.status === 403) {
+      console.warn('🚫 Access denied/forbidden.');
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// --- MOCK DATABASE AND HANDLERS FOR MOCK MODE ---
+const mockProducts = [
+  { id: '1', name: 'Paracetamol 650mg', salt: 'Paracetamol', company: 'Capsulix Labs', packSize: '10 Tablets', mrp: 30, distributorPrice: 22, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
+  { id: '2', name: 'Amoxicillin 500mg', salt: 'Amoxicillin', company: 'Capsulix Labs', packSize: '10 Capsules', mrp: 120, distributorPrice: 90, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
+  { id: '3', name: 'Atorvastatin 10mg', salt: 'Atorvastatin', company: 'Capsulix Labs', packSize: '15 Tablets', mrp: 150, distributorPrice: 110, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
+  { id: '4', name: 'Cetirizine 10mg', salt: 'Cetirizine', company: 'Capsulix Labs', packSize: '10 Tablets', mrp: 40, distributorPrice: 28, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
+  { id: '5', name: 'Pantoprazole 40mg', salt: 'Pantoprazole', company: 'Capsulix Labs', packSize: '15 Tablets', mrp: 110, distributorPrice: 82, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' }
+];
+
+let mockOrders = [
+  {
+    id: 'ord_123456',
+    retailerId: 'ret_1',
+    retailerName: 'Aggarwal Chemist & Drug House',
+    distributorId: 'dist_1',
+    distributorName: 'Capsulix Wholesalers',
+    totalAmount: 1840,
+    status: 'PLACED',
+    paymentMethod: 'CREDIT',
+    paymentStatus: 'PENDING',
+    createdAt: new Date(Date.now() - 3600000 * 24 * 3).toISOString(), // 3 days ago
+    itemCount: 2,
+    items: [
+      { id: 'it_1', productId: '1', quantity: 20, mrp: 30, unitPrice: 22, total: 440, name: 'Paracetamol 650mg' },
+      { id: 'it_2', productId: '3', quantity: 10, mrp: 150, unitPrice: 110, total: 1100, name: 'Atorvastatin 10mg' }
+    ]
+  },
+  {
+    id: 'ord_789012',
+    retailerId: 'ret_1',
+    retailerName: 'Aggarwal Chemist & Drug House',
+    distributorId: 'dist_1',
+    distributorName: 'Capsulix Wholesalers',
+    totalAmount: 900,
+    status: 'DELIVERED',
+    paymentMethod: 'COD',
+    paymentStatus: 'PAID',
+    createdAt: new Date(Date.now() - 3600000 * 24 * 10).toISOString(), // 10 days ago
+    itemCount: 1,
+    items: [
+      { id: 'it_3', productId: '2', quantity: 10, mrp: 120, unitPrice: 90, total: 900, name: 'Amoxicillin 500mg' }
+    ],
+    invoiceUrl: 'https://mock-invoice-pdf-link.com/inv.pdf'
+  }
+];
+
+let mockRetailers = [
+  {
+    id: 'ret_1',
+    storeName: 'Aggarwal Chemist & Drug House',
+    proprietorName: 'Rishabh Agarwal',
+    mobile: '9876543210',
+    gstin: '08AAAAA1111A1Z1',
+    pincode: '313001',
+    accountStatus: 'VERIFIED',
+    drugLicenseStatus: 'VERIFIED',
+    createdAt: new Date(Date.now() - 3600000 * 24 * 30).toISOString(),
+    creditLimit: 30000,
+    outstandingAmount: 1840,
+    paymentTermDays: 15,
+    isBlocked: false
+  },
+  {
+    id: 'ret_2',
+    storeName: 'Udaipur Pharma Hub',
+    proprietorName: 'Amit Sharma',
+    mobile: '9829012345',
+    gstin: '08BBBBB2222B2Z2',
+    pincode: '313002',
+    accountStatus: 'PENDING',
+    drugLicenseStatus: 'PENDING',
+    createdAt: new Date().toISOString(),
+    creditLimit: 0,
+    outstandingAmount: 0,
+    paymentTermDays: 15,
+    isBlocked: false
+  }
+];
+
+let mockCreditLedger = [
+  { id: 'l_1', orderId: 'ord_123456', orderAmount: 1840, transactionType: 'DEBIT', runningBalance: 1840, description: 'Debit entry posted for Order #ORD_123456', createdAt: new Date(Date.now() - 3600000 * 24 * 3).toISOString() },
+  { id: 'l_2', orderId: 'ord_789012', orderAmount: 900, transactionType: 'DEBIT', runningBalance: 2740, description: 'Debit entry posted for Order #ORD_789012', createdAt: new Date(Date.now() - 3600000 * 24 * 10).toISOString() },
+  { id: 'l_3', orderId: 'ord_789012', orderAmount: 900, transactionType: 'CREDIT', runningBalance: 1840, description: 'Manual payment of ₹900.00 verified by distributor via COD', createdAt: new Date(Date.now() - 3600000 * 24 * 9).toISOString() }
+];
+
+let mockDistributorProfile = {
+  id: 'dist_1',
+  businessName: 'Capsulix Wholesalers',
+  gstin: '08CCCCC3333C3Z3',
+  drugLicenseNo: 'DL-12345-UDAIPUR',
+  address: '120, Bapu Bazaar, Udaipur, Rajasthan, 313001',
+  pincodeCoverage: ['313001', '313002', '313003', '313004'],
+  productCount: mockProducts.length,
+  totalOrders: mockOrders.length,
+  totalRevenue: 900,
+  isActive: true
+};
+
+// Simulation delays helper
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const apiService = {
+  get: async <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    if (USE_MOCK) {
+      await delay(400);
+      console.log(`[MOCK GET] ${url}`, config);
+      
+      let data: any = null;
+
+      // Routing logic
+      if (url === '/retailer/catalog') {
+        data = { success: true, data: mockProducts };
+      } else if (url === '/retailer/orders') {
+        data = { success: true, data: { orders: mockOrders, count: mockOrders.length, totalPages: 1 } };
+      } else if (url.startsWith('/retailer/order/')) {
+        const orderId = url.split('/').pop();
+        const o = mockOrders.find((x) => x.id === orderId);
+        data = { success: true, data: o };
+      } else if (url === '/retailer/profile') {
+        const activeUser = useAuthStore.getState().user;
+        const retailer = mockRetailers.find((x) => x.mobile === activeUser?.mobile) || mockRetailers[0];
+        data = { success: true, data: retailer };
+      } else if (url === '/retailer/ledger') {
+        const outstanding = mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+        data = {
+          success: true,
+          data: {
+            ledger: mockCreditLedger,
+            outstanding,
+            creditLimit: 30000,
+            availableCredit: 30000 - outstanding
+          }
+        };
+      } else if (url === '/distributor/products') {
+        data = { success: true, data: { products: mockProducts, count: mockProducts.length, totalPages: 1 } };
+      } else if (url === '/distributor/orders') {
+        data = { success: true, data: { orders: mockOrders, count: mockOrders.length, totalPages: 1 } };
+      } else if (url.startsWith('/distributor/retailer/') && url.endsWith('/ledger')) {
+        const parts = url.split('/');
+        const retailerId = parts[3];
+        const outstanding = mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+        data = {
+          success: true,
+          data: {
+            ledger: mockCreditLedger.filter(x => x.orderId === null || mockOrders.find(o => o.id === x.orderId)?.retailerId === retailerId),
+            outstanding,
+            creditLimit: 30000,
+            availableCredit: 30000 - outstanding
+          }
+        };
+      } else if (url === '/admin/retailers') {
+        data = { success: true, data: { retailers: mockRetailers, count: mockRetailers.length, totalPages: 1 } };
+      } else if (url.startsWith('/admin/retailer/')) {
+        const id = url.split('/').pop();
+        const r = mockRetailers.find((x) => x.id === id);
+        data = { success: true, data: r };
+      } else if (url === '/admin/orders') {
+        data = { success: true, data: { orders: mockOrders, count: mockOrders.length, totalPages: 1 } };
+      } else if (url === '/admin/dashboard') {
+        data = {
+          success: true,
+          data: {
+            totalRetailers: mockRetailers.length,
+            pendingVerifications: mockRetailers.filter(x => x.accountStatus === 'PENDING').length,
+            todayOrders: 1,
+            activeOrders: mockOrders.filter(x => x.status !== 'DELIVERED' && x.status !== 'CANCELLED').length,
+            totalRevenue: 2740,
+            overdueAmount: 1840
+          }
+        };
+      } else if (url === '/admin/distributor') {
+        data = { success: true, data: mockDistributorProfile };
+      } else {
+        data = { success: true, data: {} };
+      }
+
+      return { data, status: 200, statusText: 'OK', headers: {}, config: config || {} } as AxiosResponse<T>;
+    }
+    return client.get(url, config);
+  },
+
+  post: async <T = any>(url: string, body?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    if (USE_MOCK) {
+      await delay(500);
+      console.log(`[MOCK POST] ${url}`, body);
+
+      let data: any = { success: true };
+
+      if (url === '/auth/otp/send') {
+        console.log(`[CONSOLE SMS OTP MOCK] Verification Code: 123456 sent to ${body.mobile}`);
+        data = { success: true, message: 'OTP sent to mobile successfully.' };
+      } else if (url === '/auth/otp/verify') {
+        const mobile = body.mobile || '9999999999';
+        // Determine role mock mappings
+        let role = 'RETAILER';
+        let accountStatus = 'VERIFIED';
+        if (mobile.endsWith('9')) {
+          role = 'ADMIN';
+        } else if (mobile.endsWith('8')) {
+          role = 'DISTRIBUTOR';
+        } else if (mobile.endsWith('7')) {
+          role = 'RETAILER';
+          accountStatus = 'PENDING';
+        }
+
+        data = {
+          success: true,
+          data: {
+            token: 'jwt_mock_token_key_' + Date.now(),
+            refreshToken: 'refresh_mock_token_key_' + Date.now(),
+            user: {
+              id: 'usr_mock_' + mobile.slice(-4),
+              mobile,
+              role,
+              accountStatus,
+              name: role === 'ADMIN' ? 'System Administrator' : role === 'DISTRIBUTOR' ? 'Capsulix Wholesalers' : 'Aggarwal Chemist'
+            }
+          }
+        };
+      } else if (url === '/retailer/signup') {
+        data = {
+          success: true,
+          data: {
+            status: 'PENDING',
+            message: 'Account registered. Pending KYC document reviews.'
+          }
+        };
+      } else if (url === '/retailer/order') {
+        const newOrderId = 'ord_' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        const rpOrderId = body.paymentMethod !== 'CREDIT' && body.paymentMethod !== 'COD' ? 'rp_ord_' + Date.now() : null;
+
+        const newOrderObj = {
+          id: newOrderId,
+          retailerId: 'ret_1',
+          retailerName: 'Aggarwal Chemist & Drug House',
+          distributorId: 'dist_1',
+          distributorName: 'Capsulix Wholesalers',
+          totalAmount: body.items.reduce((sum: number, x: any) => sum + (x.quantity * 22), 0), // flat ₹22 mock price
+          status: 'PLACED',
+          paymentMethod: body.paymentMethod,
+          paymentStatus: 'PENDING',
+          createdAt: new Date().toISOString(),
+          itemCount: body.items.length,
+          items: body.items.map((x: any) => ({
+            id: 'it_' + Math.random().toString(36).substr(2, 4),
+            productId: x.productId,
+            quantity: x.quantity,
+            mrp: 30,
+            unitPrice: 22,
+            total: x.quantity * 22,
+            name: mockProducts.find(p => p.id === x.productId)?.name || 'Generic Medicine'
+          })),
+          razorpayOrderId: rpOrderId
+        };
+
+        mockOrders.push(newOrderObj);
+
+        // Record debit ledger entry
+        mockCreditLedger.push({
+          id: 'l_' + Date.now(),
+          orderId: newOrderId,
+          orderAmount: newOrderObj.totalAmount,
+          transactionType: 'DEBIT',
+          runningBalance: mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0) + newOrderObj.totalAmount,
+          description: `Debit entry posted for Order #${newOrderId.slice(-6).toUpperCase()}`,
+          createdAt: new Date().toISOString()
+        });
+
+        data = {
+          success: true,
+          orderId: newOrderId,
+          razorpayOrderId: rpOrderId
+        };
+      } else if (url === '/distributor/product') {
+        const newProd = {
+          id: 'p_' + Date.now(),
+          distributorId: 'dist_1',
+          name: body.name,
+          salt: body.salt,
+          company: body.company,
+          packSize: body.packSize,
+          mrp: body.mrp,
+          distributorPrice: body.distributorPrice,
+          stockStatus: body.stockStatus,
+          schedule: body.schedule || 'OTC',
+          imageUrl: body.imageUrl || 'https://placeholder.com/product'
+        };
+        mockProducts.push(newProd);
+        data = { success: true, data: { productId: newProd.id } };
+      } else if (url.startsWith('/distributor/order/') && url.endsWith('/status')) {
+        const orderId = url.split('/')[3];
+        const ord = mockOrders.find(x => x.id === orderId);
+        if (ord) {
+          ord.status = body.status;
+          if (body.status === 'DELIVERED') {
+            ord.invoiceUrl = 'https://mock-invoice-pdf-link.com/inv.pdf';
+          }
+        }
+        data = { success: true, data: ord };
+      } else if (url === '/distributor/payment') {
+        const ord = mockOrders.find(x => x.id === body.orderId);
+        if (ord) {
+          ord.paymentStatus = 'PAID';
+        }
+        // credit ledger entry
+        mockCreditLedger.push({
+          id: 'l_' + Date.now(),
+          orderId: body.orderId,
+          orderAmount: body.amount,
+          transactionType: 'CREDIT',
+          runningBalance: mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0) - body.amount,
+          description: `Manual payment of ₹${body.amount} verified by distributor via ${body.method}`,
+          createdAt: new Date().toISOString()
+        });
+        data = { success: true, message: 'Payment recorded successfully' };
+      } else if (url.startsWith('/admin/retailer/') && url.endsWith('/verify')) {
+        const id = url.split('/')[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.accountStatus = 'VERIFIED';
+          ret.drugLicenseStatus = 'VERIFIED';
+          ret.creditLimit = 30000;
+        }
+        console.log(`[PUSH NOTIFICATION] User Account Verified push sent to Retailer ${id}`);
+        data = { success: true, message: 'Retailer KYC verified' };
+      } else if (url.startsWith('/admin/retailer/') && url.endsWith('/reject')) {
+        const id = url.split('/')[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.accountStatus = 'REJECTED';
+          ret.drugLicenseStatus = 'REJECTED';
+        }
+        console.log(`[PUSH NOTIFICATION] KYC Rejected: ${body.reason}`);
+        data = { success: true, message: 'Retailer KYC rejected' };
+      }
+
+      return { data, status: 200, statusText: 'OK', headers: {}, config: config || {} } as AxiosResponse<T>;
+    }
+    return client.post(url, body, config);
+  },
+
+  put: async <T = any>(url: string, body?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    if (USE_MOCK) {
+      await delay(400);
+      console.log(`[MOCK PUT] ${url}`, body);
+      
+      let data: any = { success: true };
+
+      if (url.startsWith('/distributor/product/')) {
+        const id = url.split('/').pop();
+        const idx = mockProducts.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          mockProducts[idx] = { ...mockProducts[idx], ...body };
+        }
+      } else if (url.startsWith('/admin/retailer/') && url.endsWith('/credit-override')) {
+        const parts = url.split('/');
+        const id = parts[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.creditLimit = body.creditLimit;
+          ret.isBlocked = body.isBlocked;
+        }
+        console.log(`[ADMIN CREDIT OVERRIDE] Retailer: ${id} | New Limit: ${body.creditLimit}`);
+      } else if (url === '/admin/distributor') {
+        mockDistributorProfile = { ...mockDistributorProfile, ...body };
+      }
+
+      return { data, status: 200, statusText: 'OK', headers: {}, config: config || {} } as AxiosResponse<T>;
+    }
+    return client.put(url, body, config);
+  },
+
+  delete: async <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    if (USE_MOCK) {
+      await delay(400);
+      console.log(`[MOCK DELETE] ${url}`);
+      
+      if (url.startsWith('/distributor/product/')) {
+        const id = url.split('/').pop();
+        const idx = mockProducts.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          mockProducts.splice(idx, 1);
+        }
+      }
+
+      return { data: { success: true } as any, status: 200, statusText: 'OK', headers: {}, config: config || {} } as AxiosResponse<T>;
+    }
+    return client.delete(url, config);
+  },
+};
+export default client;
