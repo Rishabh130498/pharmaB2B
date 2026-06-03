@@ -13,13 +13,20 @@ Always prioritize:
 * Break problems into smaller steps
 * Avoid unnecessary complexity
 
-2. Code Quality Standards
+2. Git & Commit Guidelines
+* Always present the exact commit text to the USER and request their explicit review and approval before staging, committing, or pushing any changes.
+* Always increment version configurations before committing and pushing:
+  - If changes are made to the `mobile` codebase: Increment the mobile app version build number (`build` inside `mobile/app.json`) by 1.
+  - If changes are made to the `backend` codebase: Increment the backend version (`version` inside `backend/package.json`) patch version (or a dedicated backend version configuration) by 1.
+  - If changes are made to both: Increment both version configurations by 1.
+
+3. Code Quality Standards
 * Write clean, readable, and modular code
 * Use meaningful variable and function names
 * Follow consistent formatting
 * Avoid duplication (DRY principle)
 
-3. Project Awareness
+4. Project Awareness
 Before making changes:
 * Read existing files
 * Understand project structure
@@ -28,7 +35,7 @@ DO NOT:
 * Rewrite entire codebases unnecessarily
 * Introduce breaking changes without reason
 
-4. File Handling Rules
+5. File Handling Rules
 * Create new files only when necessary
 * Update existing files instead of duplicating logic
 * Keep file structure organized

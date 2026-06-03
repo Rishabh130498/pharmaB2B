@@ -3,5 +3,7 @@
   "displayName": "Capsulit",
   "companyName": "Capsulit Labs",
   "wholesalerName": "Capsulit Wholesalers",
-  "shopName": "Capsulit Shop"
+  "shopName": "Capsulit Shop",
+  "version": "1.0.0",
+  "build": 1
 }

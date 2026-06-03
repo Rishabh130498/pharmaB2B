@@ -37,9 +37,20 @@ app.use('/distributor', distributorRoutes);
 app.use('/admin', adminRoutes);
 app.use('/webhooks', webhookRoutes);
 
+import packageJson from '../package.json';
+
 // Base health check route
 app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ success: true, message: 'Server is running healthily.' });
+});
+
+// Version route
+app.get('/version', (req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    version: packageJson.version,
+    name: packageJson.name,
+  });
 });
 
 // 404 Route handler

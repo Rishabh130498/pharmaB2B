@@ -108,6 +108,10 @@ export default function LoginScreen({ navigation }: any) {
             )}
           </TouchableOpacity>
         </View>
+
+        <Text style={styles.versionFooter}>
+          v{appConfig.version} (Build {appConfig.build})
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -232,5 +236,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  versionFooter: {
+    fontSize: 12,
+    color: '#475569',
+    textAlign: 'center',
+    marginTop: 24,
+    fontWeight: '500',
   },
 });

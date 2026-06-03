@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from '../../utils/translations';
+import appConfig from '../../../app.json';
 
 export default function ProfileScreen() {
   const { user, language, setLanguage, logout } = useAuthStore();
@@ -111,6 +112,10 @@ export default function ProfileScreen() {
             <Text style={styles.logoutBtnText}>{t('signOut')}</Text>
           </TouchableOpacity>
         </View>
+
+        <Text style={styles.versionFooter}>
+          v{appConfig.version} (Build {appConfig.build})
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -273,5 +278,12 @@ const styles = StyleSheet.create({
     color: '#d32f2f',
     fontSize: 14,
     fontWeight: '700',
+  },
+  versionFooter: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    marginTop: 24,
+    fontWeight: '500',
   },
 });

@@ -4,6 +4,8 @@ import { storageService } from '../utils/storage';
 import { useAuthStore } from '../store/authStore';
 import appConfig from '../../app.json';
 
+import { logger } from '../utils/logger';
+
 // Toggle mock mode here
 const USE_MOCK = true;
 
@@ -17,24 +19,51 @@ const client = axios.create({
   },
 });
 
-// Request Interceptor: Attach JWT
+// Request Interceptor: Attach JWT and Telemetry Headers
 client.interceptors.request.use(
   (config) => {
+    // Record start time for latency measurements
+    (config as any).metadata = { startTime: Date.now() };
+
     const token = storageService.getToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Versioning & Telemetry Headers
+    if (config.headers) {
+      config.headers['X-App-Version'] = appConfig.version;
+      config.headers['X-App-Build'] = String(appConfig.build);
+      config.headers['X-Platform'] = Platform.OS;
+    }
+
+    logger.debug(`[HTTP Request] ${config.method?.toUpperCase()} ${config.url}`, {
+      params: config.params,
+    });
+
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    logger.error('[HTTP Request Error]', error);
+    return Promise.reject(error);
+  }
 );
 
 // Response Interceptor: Handle errors
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config as any;
+    const duration = config.metadata ? Date.now() - config.metadata.startTime : null;
+    logger.info(`[HTTP Response] ${response.config.method?.toUpperCase()} ${response.config.url} | Status: ${response.status} | Time: ${duration}ms`);
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
-    
+    const config = error.config as any;
+    const duration = config?.metadata ? Date.now() - config.metadata.startTime : null;
+
+    logger.error(`[HTTP Response Error] ${originalRequest?.method?.toUpperCase()} ${originalRequest?.url} | Status: ${error.response?.status} | Time: ${duration}ms`, error);
+
     // Auto-logout on 401
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
@@ -46,16 +75,16 @@ client.interceptors.response.use(
           return client(originalRequest);
         }
       } catch (refreshErr) {
-        console.warn('Auto refresh failed, logging out...');
+        logger.warn('Auto refresh failed, logging out...');
         useAuthStore.getState().logout();
       }
     }
     
     // Show console alert for rate limits or access denied in dev
     if (error.response?.status === 429) {
-      console.warn('⚠️ Rate limit exceeded! Please wait.');
+      logger.warn('⚠️ Rate limit exceeded! Please wait.');
     } else if (error.response?.status === 403) {
-      console.warn('🚫 Access denied/forbidden.');
+      logger.warn('🚫 Access denied/forbidden.');
     }
 
     return Promise.reject(error);
@@ -167,7 +196,7 @@ export const apiService = {
   get: async <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
     if (USE_MOCK) {
       await delay(400);
-      console.log(`[MOCK GET] ${url}`, config);
+      logger.debug(`[MOCK GET] ${url}`, config);
       
       let data: any = null;
 
@@ -246,12 +275,12 @@ export const apiService = {
   post: async <T = any>(url: string, body?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
     if (USE_MOCK) {
       await delay(500);
-      console.log(`[MOCK POST] ${url}`, body);
+      logger.debug(`[MOCK POST] ${url}`, body);
 
       let data: any = { success: true };
 
       if (url === '/auth/otp/send') {
-        console.log(`[CONSOLE SMS OTP MOCK] Verification Code: 123456 sent to ${body.mobile}`);
+        logger.info(`[CONSOLE SMS OTP MOCK] Verification Code: 123456 sent to ${body.mobile}`);
         data = { success: true, message: 'OTP sent to mobile successfully.' };
       } else if (url === '/auth/otp/verify') {
         const mobile = body.mobile || '9999999999';
@@ -385,7 +414,7 @@ export const apiService = {
           ret.drugLicenseStatus = 'VERIFIED';
           ret.creditLimit = 30000;
         }
-        console.log(`[PUSH NOTIFICATION] User Account Verified push sent to Retailer ${id}`);
+        logger.info(`[PUSH NOTIFICATION] User Account Verified push sent to Retailer ${id}`);
         data = { success: true, message: 'Retailer KYC verified' };
       } else if (url.startsWith('/admin/retailer/') && url.endsWith('/reject')) {
         const id = url.split('/')[3];
@@ -406,7 +435,7 @@ export const apiService = {
   put: async <T = any>(url: string, body?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
     if (USE_MOCK) {
       await delay(400);
-      console.log(`[MOCK PUT] ${url}`, body);
+      logger.debug(`[MOCK PUT] ${url}`, body);
       
       let data: any = { success: true };
 
@@ -424,7 +453,7 @@ export const apiService = {
           ret.creditLimit = body.creditLimit;
           ret.isBlocked = body.isBlocked;
         }
-        console.log(`[ADMIN CREDIT OVERRIDE] Retailer: ${id} | New Limit: ${body.creditLimit}`);
+        logger.info(`[ADMIN CREDIT OVERRIDE] Retailer: ${id} | New Limit: ${body.creditLimit}`);
       } else if (url === '/admin/distributor') {
         mockDistributorProfile = { ...mockDistributorProfile, ...body };
       }
@@ -437,7 +466,7 @@ export const apiService = {
   delete: async <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
     if (USE_MOCK) {
       await delay(400);
-      console.log(`[MOCK DELETE] ${url}`);
+      logger.debug(`[MOCK DELETE] ${url}`);
       
       if (url.startsWith('/distributor/product/')) {
         const id = url.split('/').pop();
