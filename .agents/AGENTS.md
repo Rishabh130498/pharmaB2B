@@ -19,6 +19,7 @@ Always prioritize:
   - If changes are made to the `mobile` codebase: Increment the mobile app version build number (`build` inside `mobile/app.json`) by 1.
   - If changes are made to the `backend` codebase: Increment the backend version (`version` inside `backend/package.json`) patch version (or a dedicated backend version configuration) by 1.
   - If changes are made to both: Increment both version configurations by 1.
+* Always update the root `CHANGELOG.md` file before committing and pushing, documenting the release details (version, release date, and categorized enhancements like `Added`, `Changed`, `Fixed`) following the 'Keep a Changelog' standard.
 
 3. Code Quality Standards
 * Write clean, readable, and modular code
