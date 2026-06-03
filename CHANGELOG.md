@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1] - 2026-06-03
+
+### Added
+- **Dedicated Distributor Screens:** Added custom distributor-facing components: `OrderDetailScreen` (order status pipeline and payments mark), `LedgerScreen` (retailer list with search and detailed ledger statements), and `ProfileScreen` (company profile coordinates).
+- **Navigation Routing:** Configured `DistributorTabNavigator` to reference dedicated distributor screens.
+
+---
+
 ## [1.0.0] - 2026-06-03
 
 ### Added

@@ -8,10 +8,10 @@ import ProductsListScreen from '../screens/distributor/ProductsListScreen';
 import AddProductScreen from '../screens/distributor/AddProductScreen';
 import EditProductScreen from '../screens/distributor/EditProductScreen';
 import DistributorOrdersScreen from '../screens/distributor/DistributorOrdersScreen';
-import OrderDetailScreen from '../screens/retailer/OrderDetailScreen'; // Reuse order detail view
+import OrderDetailScreen from '../screens/distributor/OrderDetailScreen';
 import PaymentsScreen from '../screens/distributor/PaymentsScreen';
-import LedgerScreen from '../screens/retailer/LedgerScreen'; // Reuse ledger view
-import ProfileScreen from '../screens/retailer/ProfileScreen'; // Reuse profile view
+import LedgerScreen from '../screens/distributor/LedgerScreen';
+import ProfileScreen from '../screens/distributor/ProfileScreen';
 import CreditManagementScreen from '../screens/distributor/CreditManagementScreen';
 
 const Tab = createBottomTabNavigator();

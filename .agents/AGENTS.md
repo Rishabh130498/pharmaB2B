@@ -16,8 +16,8 @@ Always prioritize:
 2. Git & Commit Guidelines
 * Always present the exact commit text to the USER and request their explicit review and approval before staging, committing, or pushing any changes.
 * Always increment version configurations before committing and pushing:
-  - If changes are made to the `mobile` codebase: Increment the mobile app version build number (`build` inside `mobile/app.json`) by 1.
-  - If changes are made to the `backend` codebase: Increment the backend version (`version` inside `backend/package.json`) patch version (or a dedicated backend version configuration) by 1.
+  - If changes are made to the `mobile` codebase: Increment the mobile app version (`version` inside `mobile/app.json`) patch version by 1 (e.g., `1.0.0` to `1.0.1`).
+  - If changes are made to the `backend` codebase: Increment the backend version (`version` inside `backend/package.json`) patch version by 1 (e.g., `1.0.0` to `1.0.1`).
   - If changes are made to both: Increment both version configurations by 1.
 * Always update the root `CHANGELOG.md` file before committing and pushing, documenting the release details (version, release date, and categorized enhancements like `Added`, `Changed`, `Fixed`) following the 'Keep a Changelog' standard.
 
