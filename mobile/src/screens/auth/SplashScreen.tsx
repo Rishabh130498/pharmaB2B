@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet, Dimensions } from 'react-native';
+import appConfig from '../../../app.json';
 
 const { width } = Dimensions.get('window');
 
@@ -34,7 +35,7 @@ export default function SplashScreen({ navigation }: any) {
         <View style={styles.logoBadge}>
           <Text style={styles.logoIcon}>💊</Text>
         </View>
-        <Text style={styles.title}>CAPSULIX</Text>
+        <Text style={styles.title}>{appConfig.displayName.toUpperCase()}</Text>
         <Text style={styles.subtitle}>B2B Pharma Marketplace</Text>
       </Animated.View>
       <Text style={styles.footer}>Made for Udaipur Chemists</Text>

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useAuthStore } from '../../store/authStore';
 import { apiService } from '../../api/client';
+import appConfig from '../../../app.json';
 
 export default function PendingScreen() {
   const { logout, user, updateUserStatus } = useAuthStore();
@@ -28,7 +29,7 @@ export default function PendingScreen() {
         const { accountStatus } = response.data.data;
         if (accountStatus === 'VERIFIED') {
           updateUserStatus('VERIFIED');
-          Alert.alert('Approved! 🎉', 'Your account has been verified! Welcome to Capsulix.');
+          Alert.alert('Approved! 🎉', `Your account has been verified! Welcome to ${appConfig.displayName}.`);
         } else {
           Alert.alert('Status Check', 'Your registration is still under KYC document reviews.');
         }
@@ -112,7 +113,7 @@ export default function PendingScreen() {
       ) : (
         <View style={styles.catalogContainer}>
           <View style={styles.catalogHeader}>
-            <Text style={styles.catalogTitle}>Capsulix Catalog (Read-Only)</Text>
+            <Text style={styles.catalogTitle}>{appConfig.displayName} Catalog (Read-Only)</Text>
             <TouchableOpacity onPress={() => setShowCatalog(false)} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>Back</Text>
             </TouchableOpacity>

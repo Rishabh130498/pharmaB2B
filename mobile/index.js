@@ -1,4 +1,5 @@
 import {AppRegistry} from 'react-native';
 import App from './App';
+import appConfig from './app.json';
 
-AppRegistry.registerComponent('capsulix-mobile-app', () => App);
+AppRegistry.registerComponent(appConfig.name, () => App);

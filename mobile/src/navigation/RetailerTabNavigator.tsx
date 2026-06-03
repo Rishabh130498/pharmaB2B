@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Text } from 'react-native';
+import appConfig from '../../app.json';
 
 // Import retailer screens
 import HomeScreen from '../screens/retailer/HomeScreen';
@@ -21,7 +22,7 @@ const AccountStack = createStackNavigator();
 function HomeStackScreen() {
   return (
     <HomeStack.Navigator screenOptions={{ headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: 'bold' } }}>
-      <HomeStack.Screen name="Home" component={HomeScreen} options={{ title: 'Capsulix Shop' }} />
+      <HomeStack.Screen name="Home" component={HomeScreen} options={{ title: appConfig.shopName }} />
       <HomeStack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: 'Medicine Info' }} />
       <HomeStack.Screen name="Cart" component={CartScreen} options={{ title: 'My Cart' }} />
       <HomeStack.Screen name="Checkout" component={CheckoutScreen} options={{ title: 'Order Checkout' }} />

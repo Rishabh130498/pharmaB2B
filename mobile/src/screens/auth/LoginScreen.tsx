@@ -15,6 +15,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { mobileSchema } from '../../utils/validation';
 import { apiService } from '../../api/client';
+import appConfig from '../../../app.json';
 
 export default function LoginScreen({ navigation }: any) {
   const [loading, setLoading] = useState(false);
@@ -56,7 +57,7 @@ export default function LoginScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Text style={styles.brandEmoji}>💊</Text>
-          <Text style={styles.brandName}>Capsulix</Text>
+          <Text style={styles.brandName}>{appConfig.displayName}</Text>
           <Text style={styles.welcomeText}>B2B Pharma Ordering</Text>
         </View>
 

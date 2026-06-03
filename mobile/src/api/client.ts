@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Platform } from 'react-native';
 import { storageService } from '../utils/storage';
 import { useAuthStore } from '../store/authStore';
+import appConfig from '../../app.json';
 
 // Toggle mock mode here
 const USE_MOCK = true;
@@ -63,11 +64,11 @@ client.interceptors.response.use(
 
 // --- MOCK DATABASE AND HANDLERS FOR MOCK MODE ---
 const mockProducts = [
-  { id: '1', name: 'Paracetamol 650mg', salt: 'Paracetamol', company: 'Capsulix Labs', packSize: '10 Tablets', mrp: 30, distributorPrice: 22, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
-  { id: '2', name: 'Amoxicillin 500mg', salt: 'Amoxicillin', company: 'Capsulix Labs', packSize: '10 Capsules', mrp: 120, distributorPrice: 90, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
-  { id: '3', name: 'Atorvastatin 10mg', salt: 'Atorvastatin', company: 'Capsulix Labs', packSize: '15 Tablets', mrp: 150, distributorPrice: 110, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
-  { id: '4', name: 'Cetirizine 10mg', salt: 'Cetirizine', company: 'Capsulix Labs', packSize: '10 Tablets', mrp: 40, distributorPrice: 28, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
-  { id: '5', name: 'Pantoprazole 40mg', salt: 'Pantoprazole', company: 'Capsulix Labs', packSize: '15 Tablets', mrp: 110, distributorPrice: 82, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' }
+  { id: '1', name: 'Paracetamol 650mg', salt: 'Paracetamol', company: appConfig.companyName, packSize: '10 Tablets', mrp: 30, distributorPrice: 22, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
+  { id: '2', name: 'Amoxicillin 500mg', salt: 'Amoxicillin', company: appConfig.companyName, packSize: '10 Capsules', mrp: 120, distributorPrice: 90, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
+  { id: '3', name: 'Atorvastatin 10mg', salt: 'Atorvastatin', company: appConfig.companyName, packSize: '15 Tablets', mrp: 150, distributorPrice: 110, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' },
+  { id: '4', name: 'Cetirizine 10mg', salt: 'Cetirizine', company: appConfig.companyName, packSize: '10 Tablets', mrp: 40, distributorPrice: 28, stockStatus: true, schedule: 'OTC', imageUrl: 'https://placeholder.com/product' },
+  { id: '5', name: 'Pantoprazole 40mg', salt: 'Pantoprazole', company: appConfig.companyName, packSize: '15 Tablets', mrp: 110, distributorPrice: 82, stockStatus: true, schedule: 'H', imageUrl: 'https://placeholder.com/product' }
 ];
 
 let mockOrders = [
@@ -76,7 +77,7 @@ let mockOrders = [
     retailerId: 'ret_1',
     retailerName: 'Aggarwal Chemist & Drug House',
     distributorId: 'dist_1',
-    distributorName: 'Capsulix Wholesalers',
+    distributorName: appConfig.wholesalerName,
     totalAmount: 1840,
     status: 'PLACED',
     paymentMethod: 'CREDIT',
@@ -93,7 +94,7 @@ let mockOrders = [
     retailerId: 'ret_1',
     retailerName: 'Aggarwal Chemist & Drug House',
     distributorId: 'dist_1',
-    distributorName: 'Capsulix Wholesalers',
+    distributorName: appConfig.wholesalerName,
     totalAmount: 900,
     status: 'DELIVERED',
     paymentMethod: 'COD',
@@ -148,7 +149,7 @@ let mockCreditLedger = [
 
 let mockDistributorProfile = {
   id: 'dist_1',
-  businessName: 'Capsulix Wholesalers',
+  businessName: appConfig.wholesalerName,
   gstin: '08CCCCC3333C3Z3',
   drugLicenseNo: 'DL-12345-UDAIPUR',
   address: '120, Bapu Bazaar, Udaipur, Rajasthan, 313001',
@@ -276,7 +277,7 @@ export const apiService = {
               mobile,
               role,
               accountStatus,
-              name: role === 'ADMIN' ? 'System Administrator' : role === 'DISTRIBUTOR' ? 'Capsulix Wholesalers' : 'Aggarwal Chemist'
+              name: role === 'ADMIN' ? 'System Administrator' : role === 'DISTRIBUTOR' ? appConfig.wholesalerName : 'Aggarwal Chemist'
             }
           }
         };
@@ -297,7 +298,7 @@ export const apiService = {
           retailerId: 'ret_1',
           retailerName: 'Aggarwal Chemist & Drug House',
           distributorId: 'dist_1',
-          distributorName: 'Capsulix Wholesalers',
+          distributorName: appConfig.wholesalerName,
           totalAmount: body.items.reduce((sum: number, x: any) => sum + (x.quantity * 22), 0), // flat ₹22 mock price
           status: 'PLACED',
           paymentMethod: body.paymentMethod,
