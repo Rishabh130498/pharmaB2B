@@ -1,6 +1,6 @@
-# Implementation Plan — Capsulix B2B React Native Mobile Application
+# Implementation Plan — Capsulit B2B React Native Mobile Application
 
-This plan outlines the architecture, layout, navigation, and mock flow validations for the Capsulix B2B medicine marketplace mobile application.
+This plan outlines the architecture, layout, navigation, and mock flow validations for the Capsulit B2B medicine marketplace mobile application.
 
 ## Core Structure
 - **Global Auth & Cart States:** Persisted locally using `react-native-mmkv` and managed with `zustand` stores.

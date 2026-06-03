@@ -48,7 +48,7 @@ export default function ProfileScreen() {
           <View style={styles.avatarContainer}>
             <Text style={styles.avatarText}>🏪</Text>
           </View>
-          <Text style={styles.storeName}>Capsulix Medical Udaipur</Text>
+          <Text style={styles.storeName}>Capsulit Medical Udaipur</Text>
           <Text style={styles.proprietorName}>Proprietor: Rishabh Agarwal</Text>
           <Text style={styles.mobileNo}>+91 {displayMobile}</Text>
         </View>
@@ -87,7 +87,7 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>{t('upiId')}</Text>
-            <Text style={styles.value}>capsulix***@okaxis</Text>
+            <Text style={styles.value}>capsulit***@okaxis</Text>
           </View>
         </View>
 

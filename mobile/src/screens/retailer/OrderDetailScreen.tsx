@@ -40,7 +40,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
           id: item.productId,
           name: item.name || 'Sample Medicine',
           distributorPrice: item.unitPrice,
-          company: 'Capsulix Wholesaler',
+          company: 'Capsulit Wholesaler',
           packSize: '10 Tablets',
           stockStatus: true,
           mrp: item.mrp || item.unitPrice * 1.2,
@@ -136,7 +136,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
         {/* Order Details Metadata */}
         <View style={styles.card}>
           <Text style={styles.wholesalerLabel}>Wholesaler Wholesalers</Text>
-          <Text style={styles.wholesalerTitle}>Capsulix Udaipur Wholesalers</Text>
+          <Text style={styles.wholesalerTitle}>Capsulit Udaipur Wholesalers</Text>
           <Text style={styles.wholesalerMeta}>GSTIN: 08AAAAA1111A1Z1</Text>
           <Text style={styles.wholesalerMeta}>License: Udaipur-20B-112233</Text>
         </View>

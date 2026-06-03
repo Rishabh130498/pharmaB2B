@@ -67,7 +67,7 @@ export default function AddProductScreen({ navigation }: any) {
       });
 
       if (response.data?.success) {
-        Alert.alert('Success 🎉', 'Product added to Capsulix catalog.');
+        Alert.alert('Success 🎉', 'Product added to Capsulit catalog.');
         navigation.goBack();
       }
     } catch (err: any) {
@@ -128,7 +128,7 @@ export default function AddProductScreen({ navigation }: any) {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               style={styles.input}
-              placeholder="e.g. Capsulix Labs"
+              placeholder="e.g. Capsulit Labs"
               placeholderTextColor="#64748b"
               onBlur={onBlur}
               onChangeText={onChange}

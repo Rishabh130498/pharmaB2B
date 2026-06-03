@@ -126,7 +126,7 @@ export default function CheckoutScreen({ navigation }: any) {
         {/* Address card */}
         <Text style={styles.sectionTitle}>{t('deliveryAddress')}</Text>
         <View style={styles.card}>
-          <Text style={styles.addressName}>Capsulix Medical Udaipur</Text>
+          <Text style={styles.addressName}>Capsulit Medical Udaipur</Text>
           <Text style={styles.addressDetails}>101, Shastri Circle, Sector 6, Udaipur, Rajasthan - 313001</Text>
         </View>
 

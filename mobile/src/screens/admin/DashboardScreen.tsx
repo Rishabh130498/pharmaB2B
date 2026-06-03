@@ -46,7 +46,7 @@ export default function DashboardScreen({ navigation }: any) {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Admin Panel</Text>
-          <Text style={styles.subtitle}>Capsulix Udaipur Operations Hub</Text>
+          <Text style={styles.subtitle}>Capsulit Udaipur Operations Hub</Text>
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
           <Text style={styles.logoutText}>Sign Out</Text>

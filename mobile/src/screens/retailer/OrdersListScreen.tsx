@@ -163,7 +163,7 @@ export default function OrdersListScreen({ navigation }: any) {
 
                 <View style={styles.cardBody}>
                   <Text style={styles.distributorName}>
-                    Wholesaler: Capsulix Udaipur Wholesalers
+                    Wholesaler: Capsulit Udaipur Wholesalers
                   </Text>
                   <Text style={styles.orderDate}>{dateStr}</Text>
                 </View>

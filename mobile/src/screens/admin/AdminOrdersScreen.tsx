@@ -75,7 +75,7 @@ export default function AdminOrdersScreen({ navigation }: any) {
 
                 <View style={styles.cardBody}>
                   <Text style={styles.retailerName}>{item.retailerName || 'Retailer Store'}</Text>
-                  <Text style={styles.distributorName}>Wholesaler: {item.distributorName || 'Capsulix'}</Text>
+                  <Text style={styles.distributorName}>Wholesaler: {item.distributorName || 'Capsulit'}</Text>
                   <Text style={styles.totalVal}>₹{item.totalAmount}</Text>
                 </View>
 

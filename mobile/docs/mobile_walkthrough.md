@@ -1,6 +1,6 @@
-# Walkthrough — Capsulix B2B React Native Mobile Application
+# Walkthrough — Capsulit B2B React Native Mobile Application
 
-This document summarizes the layout, state, routing, and screens completed for the Capsulix B2B mobile application.
+This document summarizes the layout, state, routing, and screens completed for the Capsulit B2B mobile application.
 
 ## Completed Infrastructure
 

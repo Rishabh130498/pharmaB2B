@@ -137,7 +137,7 @@ export default function EditProductScreen({ route, navigation }: any) {
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               style={styles.input}
-              placeholder="e.g. Capsulix Labs"
+              placeholder="e.g. Capsulit Labs"
               placeholderTextColor="#64748b"
               onBlur={onBlur}
               onChangeText={onChange}

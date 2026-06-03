@@ -24,7 +24,7 @@ export default function OverdueScreen() {
           const mockOverdueItem = {
             orderId: 'ord_overdue_999',
             retailerName: 'Rajasthan Chemist Agency',
-            distributorName: 'Capsulix Wholesalers',
+            distributorName: 'Capsulit Wholesalers',
             totalAmount: 4320,
             status: 'DELIVERED',
             paymentStatus: 'OVERDUE',

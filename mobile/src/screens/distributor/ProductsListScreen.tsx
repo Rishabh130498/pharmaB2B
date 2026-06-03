@@ -38,7 +38,7 @@ export default function ProductsListScreen({ navigation }: any) {
   const handleDelete = async (productId: string) => {
     Alert.alert(
       'Delete Product 🗑️',
-      'Are you sure you want to remove this product from the Capsulix catalog?',
+      'Are you sure you want to remove this product from the Capsulit catalog?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
