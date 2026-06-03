@@ -39,3 +39,31 @@ coverage/
 
 # Prisma (keep schema, ignore generated)
 prisma/migrations/*/migration_lock.toml
+
+# Android
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/app/debug.keystore
+mobile/android/app/release.keystore
+*.keystore
+*.jks
+*.p12
+*.key
+
+# iOS
+mobile/ios/Pods/
+mobile/ios/build/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/
+
+# React Native
+*.jsbundle
+*.jsbundle.map
+.expo/
+.expo-shared/
+
+# Mobile-specific env files
+mobile/.env
+mobile/.env.*
