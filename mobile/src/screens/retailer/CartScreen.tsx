@@ -1,32 +1,60 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, SafeAreaView } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  SafeAreaView,
+  Alert,
+} from 'react-native';
 import { useCartStore } from '../../store/cartStore';
+import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from '../../utils/translations';
 
 export default function CartScreen({ navigation }: any) {
-  const { items, updateQuantity, removeFromCart, getCartTotal } = useCartStore();
+  const { language } = useAuthStore();
+  const t = useTranslation(language);
 
-  const handleCheckout = () => {
-    navigation.navigate('Checkout');
+  const { items, removeFromCart, clearCart, updateQuantity } = useCartStore();
+
+  const handleRemove = (item: any) => {
+    updateQuantity(item.id, item.quantity - 1);
   };
+
+  const handleAdd = (item: any) => {
+    updateQuantity(item.id, item.quantity + 1);
+  };
+
+  const handleFullDelete = (productId: string) => {
+    removeFromCart(productId);
+  };
+
+  const subtotal = items.reduce((sum, item) => sum + Number(item.distributorPrice) * item.quantity, 0);
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>My Shopping Cart</Text>
+        <Text style={styles.title}>{t('cart')}</Text>
+        {items.length > 0 && (
+          <TouchableOpacity onPress={clearCart}>
+            <Text style={styles.clearText}>
+              {language === 'hi' ? 'कार्ट खाली करें' : 'Clear All'}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {items.length === 0 ? (
-        <View style={styles.empty}>
+        <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>🛒</Text>
-          <Text style={styles.emptyText}>Your cart is currently empty</Text>
+          <Text style={styles.emptyText}>{t('emptyCart')}</Text>
           <TouchableOpacity
             style={styles.browseBtn}
             onPress={() => navigation.navigate('Home')}
           >
-            <Text style={styles.browseBtnText}>Browse Wholesaler Stock</Text>
+            <Text style={styles.browseBtnText}>{t('browseProducts')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -35,47 +63,51 @@ export default function CartScreen({ navigation }: any) {
             data={items}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}
-            renderItem={({ item }) => (
-              <View style={styles.cartCard}>
-                <View style={styles.cardDetails}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <Text style={styles.itemPrice}>Price: ₹{item.distributorPrice}</Text>
-                  <Text style={styles.itemSubtotal}>Subtotal: ₹{item.distributorPrice * item.quantity}</Text>
-                </View>
-                <View style={styles.actionRow}>
-                  <TouchableOpacity
-                    style={styles.quantityBtn}
-                    onPress={() => updateQuantity(item.id, item.quantity - 1)}
-                  >
-                    <Text style={styles.quantityBtnText}>-</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.quantityVal}>{item.quantity}</Text>
-                  <TouchableOpacity
-                    style={styles.quantityBtn}
-                    onPress={() => updateQuantity(item.id, item.quantity + 1)}
-                  >
-                    <Text style={styles.quantityBtnText}>+</Text>
-                  </TouchableOpacity>
+            renderItem={({ item }) => {
+              const itemTotal = (Number(item.distributorPrice) * item.quantity).toFixed(2);
+              return (
+                <View style={styles.card}>
+                  <View style={styles.cardInfo}>
+                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.details}>
+                      {item.company || 'Unknown'} • {item.packSize || '10 Unit'}
+                    </Text>
+                    <Text style={styles.price}>₹{item.distributorPrice} / Unit</Text>
+                  </View>
 
-                  <TouchableOpacity
-                    style={styles.deleteBtn}
-                    onPress={() => removeFromCart(item.id)}
-                  >
-                    <Text style={styles.deleteText}>🗑️</Text>
-                  </TouchableOpacity>
+                  <View style={styles.cardActions}>
+                    <View style={styles.qtyRow}>
+                      <TouchableOpacity style={styles.qtyBtn} onPress={() => handleRemove(item)}>
+                        <Text style={styles.qtyBtnText}>-</Text>
+                      </TouchableOpacity>
+                      <Text style={styles.qtyVal}>{item.quantity}</Text>
+                      <TouchableOpacity style={styles.qtyBtn} onPress={() => handleAdd(item)}>
+                        <Text style={styles.qtyBtnText}>+</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={styles.itemTotal}>₹{itemTotal}</Text>
+                    <TouchableOpacity style={styles.deleteBtn} onPress={() => handleFullDelete(item.id)}>
+                      <Text style={styles.deleteText}>
+                        {language === 'hi' ? 'हटाएं' : 'Remove'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
-            )}
+              );
+            }}
           />
 
-          <View style={styles.footerCard}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Grand Total (Est):</Text>
-              <Text style={styles.totalValue}>₹{getCartTotal()}</Text>
+          {/* Footer Billing Details */}
+          <View style={styles.footer}>
+            <View style={styles.billingRow}>
+              <Text style={styles.billingLabel}>{t('total')}</Text>
+              <Text style={styles.billingValue}>₹{subtotal.toFixed(2)}</Text>
             </View>
-            <Text style={styles.estTax}>* Estimated GST added on invoices</Text>
-            <TouchableOpacity style={styles.checkoutBtn} onPress={handleCheckout}>
-              <Text style={styles.checkoutBtnText}>Proceed to Checkout</Text>
+            <TouchableOpacity
+              style={styles.proceedBtn}
+              onPress={() => navigation.navigate('Checkout')}
+            >
+              <Text style={styles.proceedBtnText}>{t('proceedToCheckout')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -87,156 +119,181 @@ export default function CartScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#f8f9fa',
   },
   header: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1e293b',
-  },
-  backBtn: {
-    marginRight: 16,
-  },
-  backBtnText: {
-    color: '#38bdf8',
-    fontSize: 14,
-    fontWeight: '600',
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
   },
   title: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  clearText: {
+    color: '#d32f2f',
+    fontSize: 13,
+    fontWeight: '600',
   },
   list: {
     padding: 20,
   },
-  cartCard: {
-    backgroundColor: '#1e293b',
+  card: {
+    backgroundColor: '#ffffff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
-  cardDetails: {
-    marginBottom: 12,
+  cardInfo: {
+    flex: 1,
+    marginRight: 10,
   },
-  itemName: {
+  name: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1e293b',
   },
-  itemPrice: {
-    fontSize: 12,
+  details: {
+    fontSize: 11,
     color: '#94a3b8',
-    marginTop: 4,
+    marginTop: 2,
   },
-  itemSubtotal: {
+  price: {
     fontSize: 13,
+    color: '#64748b',
+    marginTop: 8,
     fontWeight: '600',
-    color: '#10b981',
-    marginTop: 4,
   },
-  actionRow: {
+  cardActions: {
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  qtyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  quantityBtn: {
-    width: 32,
-    height: 32,
+    backgroundColor: '#f1f5f9',
     borderRadius: 6,
-    backgroundColor: '#334155',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  qtyBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
   },
-  quantityBtnText: {
-    color: '#ffffff',
-    fontSize: 18,
+  qtyBtnText: {
+    fontSize: 14,
     fontWeight: 'bold',
+    color: '#475569',
   },
-  quantityVal: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
-    marginHorizontal: 16,
+  qtyVal: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1e293b',
+    marginHorizontal: 12,
+  },
+  itemTotal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#388e3c',
+    marginTop: 6,
   },
   deleteBtn: {
-    marginLeft: 'auto',
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginTop: 6,
   },
   deleteText: {
-    fontSize: 16,
+    color: '#d32f2f',
+    fontSize: 11,
+    fontWeight: '700',
   },
-  footerCard: {
-    backgroundColor: '#1e293b',
+  footer: {
+    backgroundColor: '#ffffff',
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+    borderTopColor: '#e2e8f0',
     padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 4,
   },
-  totalRow: {
+  billingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
-  },
-  totalLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#94a3b8',
-  },
-  totalValue: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#10b981',
-  },
-  estTax: {
-    fontSize: 10,
-    color: '#64748b',
     marginBottom: 16,
   },
-  checkoutBtn: {
-    backgroundColor: '#0ea5e9',
-    height: 52,
+  billingLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  billingValue: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#1e293b',
+  },
+  proceedBtn: {
+    backgroundColor: '#1976d2',
+    height: 50,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#1976d2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  checkoutBtnText: {
+  proceedBtnText: {
     color: '#ffffff',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
-  empty: {
+  emptyContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 40,
+    padding: 20,
   },
   emptyIcon: {
     fontSize: 64,
     marginBottom: 16,
   },
   emptyText: {
+    fontSize: 16,
     color: '#64748b',
-    fontSize: 15,
+    fontWeight: '600',
     marginBottom: 24,
   },
   browseBtn: {
-    backgroundColor: '#1e293b',
-    borderWidth: 1,
-    borderColor: '#334155',
-    paddingHorizontal: 20,
+    backgroundColor: '#1976d2',
     paddingVertical: 12,
+    paddingHorizontal: 24,
     borderRadius: 8,
   },
   browseBtnText: {
-    color: '#38bdf8',
+    color: '#ffffff',
     fontSize: 14,
     fontWeight: '700',
   },

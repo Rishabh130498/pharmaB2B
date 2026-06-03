@@ -1,90 +1,117 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, SafeAreaView } from 'react-native';
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  Alert,
+} from 'react-native';
 import { useAuthStore } from '../../store/authStore';
-import { apiService } from '../../api/client';
+import { useTranslation } from '../../utils/translations';
 
 export default function ProfileScreen() {
-  const { logout, user } = useAuthStore();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, language, setLanguage, logout } = useAuthStore();
+  const t = useTranslation(language);
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        let url = '/retailer/profile';
-        if (user?.role === 'DISTRIBUTOR') {
-          url = '/admin/distributor'; // Fetch wholesaler profile details
-        }
-        const response = await apiService.get(url);
-        if (response.data?.success) {
-          setProfile(response.data.data);
-        }
-      } catch (err) {
-        console.warn('Failed to load profile details');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProfile();
-  }, [user]);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0ea5e9" />
-      </View>
+  const toggleLanguage = () => {
+    const nextLang = language === 'en' ? 'hi' : 'en';
+    setLanguage(nextLang);
+    Alert.alert(
+      nextLang === 'hi' ? 'भाषा परिवर्तित' : 'Language Changed',
+      nextLang === 'hi' ? 'ऐप की भाषा हिंदी में बदल दी गई है।' : 'App language has been switched to English.'
     );
-  }
+  };
 
-  const isRetailer = user?.role === 'RETAILER';
+  const handleEditProfile = () => {
+    Alert.alert(
+      language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile',
+      language === 'hi'
+        ? 'प्रोफ़ाइल संपादित करने का अनुरोध आपके थोक व्यापारी को समीक्षा के लिए भेजा जाएगा।'
+        : 'Any profile modifications will undergo KYC reviews by the distributor.'
+    );
+  };
+
+  const displayMobile = user?.mobile || '9999999999';
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.avatarBox}>
-          <Text style={styles.avatarText}>{isRetailer ? '🛒' : '🏢'}</Text>
-        </View>
-        
-        <Text style={styles.title}>
-          {isRetailer ? profile?.storeName || 'Store Profile' : profile?.businessName || 'Wholesale Center'}
-        </Text>
-        <Text style={styles.roleLabel}>{user?.role} ACCOUNT</Text>
-
-        <View style={styles.divider} />
-
-        <View style={styles.metaRow}>
-          <Text style={styles.label}>Proprietor / Contact</Text>
-          <Text style={styles.value}>{isRetailer ? profile?.proprietorName : 'Capsulix Owner'}</Text>
-        </View>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.label}>Registered Phone</Text>
-          <Text style={styles.value}>+91 {user?.mobile}</Text>
-        </View>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.label}>GSTIN Registration</Text>
-          <Text style={styles.value}>{profile?.gstin || 'No GST registered'}</Text>
-        </View>
-
-        {isRetailer && (
-          <View style={styles.metaRow}>
-            <Text style={styles.label}>Drug License Status</Text>
-            <Text style={[styles.value, { color: '#10b981', fontWeight: 'bold' }]}>
-              {profile?.accountStatus || 'VERIFIED'}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.metaRow}>
-          <Text style={styles.label}>Physical Address</Text>
-          <Text style={styles.value}>{profile?.address || 'Udaipur, Rajasthan'}</Text>
-        </View>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.title}>{t('profile')}</Text>
       </View>
 
-      <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
-        <Text style={styles.logoutText}>Sign Out Session</Text>
-      </TouchableOpacity>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {/* Profile Card */}
+        <View style={styles.card}>
+          <View style={styles.avatarContainer}>
+            <Text style={styles.avatarText}>🏪</Text>
+          </View>
+          <Text style={styles.storeName}>Capsulix Medical Udaipur</Text>
+          <Text style={styles.proprietorName}>Proprietor: Rishabh Agarwal</Text>
+          <Text style={styles.mobileNo}>+91 {displayMobile}</Text>
+        </View>
+
+        {/* KYC Credentials */}
+        <Text style={styles.sectionTitle}>{language === 'hi' ? 'दस्तावेज़ एवं केवाईसी' : 'KYC & Credentials'}</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('gstin')}</Text>
+            <Text style={styles.value}>08AAAAA1111A1Z1</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('drugLicense')}</Text>
+            <Text style={[styles.value, styles.statusVerified]}>VERIFIED</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('pincode')}</Text>
+            <Text style={styles.value}>313001</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('address')}</Text>
+            <Text style={styles.addressText}>101, Shastri Circle, Sector 6, Udaipur, Rajasthan</Text>
+          </View>
+        </View>
+
+        {/* Bank & Settlement Details */}
+        <Text style={styles.sectionTitle}>{language === 'hi' ? 'बैंक एवं सेटलमेंट विवरण' : 'Settlement & Bank Details'}</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('bankAccount')}</Text>
+            <Text style={styles.value}>************1234</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('upiId')}</Text>
+            <Text style={styles.value}>capsulix***@okaxis</Text>
+          </View>
+        </View>
+
+        {/* Language preference selector */}
+        <Text style={styles.sectionTitle}>{t('languageToggle')}</Text>
+        <TouchableOpacity style={styles.languageBtn} onPress={toggleLanguage}>
+          <Text style={styles.languageBtnText}>
+            {language === 'en' ? '🇮🇳 switch to हिंदी (Hindi)' : '🇬🇧 switch to English'}
+          </Text>
+        </TouchableOpacity>
+
+        {/* Action button triggers */}
+        <View style={styles.actions}>
+          <TouchableOpacity style={styles.editBtn} onPress={handleEditProfile}>
+            <Text style={styles.editBtnText}>
+              {language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile Credentials'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+            <Text style={styles.logoutBtnText}>{t('signOut')}</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -92,90 +119,159 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#f8f9fa',
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  scroll: {
     padding: 20,
-    justifyContent: 'center',
+    paddingBottom: 40,
   },
   card: {
-    backgroundColor: '#1e293b',
-    borderRadius: 16,
-    padding: 24,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#334155',
-    alignItems: 'center',
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  avatarBox: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#0f172a',
+  avatarContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  avatarText: {
+    fontSize: 30,
+  },
+  storeName: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1e293b',
+    textAlign: 'center',
+  },
+  proprietorName: {
+    fontSize: 13,
+    color: '#64748b',
+    textAlign: 'center',
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  mobileNo: {
+    fontSize: 12,
+    color: '#94a3b8',
+    textAlign: 'center',
+    marginTop: 2,
+    fontWeight: '600',
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#475569',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingVertical: 4,
+  },
+  label: {
+    fontSize: 13,
+    color: '#64748b',
+    fontWeight: '600',
+    flex: 1,
+  },
+  value: {
+    fontSize: 13,
+    color: '#1e293b',
+    fontWeight: '700',
+    textAlign: 'right',
+  },
+  statusVerified: {
+    color: '#388e3c',
+    fontWeight: '800',
+  },
+  addressText: {
+    fontSize: 13,
+    color: '#1e293b',
+    fontWeight: '600',
+    textAlign: 'right',
+    flex: 1.5,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#f1f5f9',
+    marginVertical: 12,
+  },
+  languageBtn: {
+    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#1976d2',
+    height: 48,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
-  avatarText: {
-    fontSize: 32,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#ffffff',
-    textAlign: 'center',
-  },
-  roleLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#38bdf8',
-    backgroundColor: '#0369a1',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginTop: 8,
-    overflow: 'hidden',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#334155',
-    width: '100%',
-    marginVertical: 20,
-  },
-  metaRow: {
-    width: '100%',
-    marginVertical: 8,
-  },
-  label: {
-    fontSize: 11,
-    color: '#64748b',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  value: {
+  languageBtnText: {
+    color: '#1976d2',
     fontSize: 14,
-    color: '#cbd5e1',
-    marginTop: 2,
-    fontWeight: '500',
+    fontWeight: '700',
   },
-  logoutBtn: {
-    backgroundColor: '#7f1d1d',
-    borderWidth: 1,
-    borderColor: '#f87171',
-    height: 52,
+  actions: {
+    marginTop: 16,
+  },
+  editBtn: {
+    backgroundColor: '#1976d2',
+    height: 48,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 24,
+    marginBottom: 12,
+    shadowColor: '#1976d2',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  logoutText: {
+  editBtnText: {
     color: '#ffffff',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
   },
-  center: {
-    flex: 1,
-    backgroundColor: '#0f172a',
+  logoutBtn: {
+    backgroundColor: '#fde8e8',
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+    height: 48,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoutBtnText: {
+    color: '#d32f2f',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

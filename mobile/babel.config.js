@@ -1,0 +1,18 @@
+module.exports = {
+  presets: ['module:metro-react-native-babel-preset'],
+  plugins: [
+    [
+      'module-resolver',
+      {
+        root: ['./'],
+        alias: {
+          '@/api': './src/api',
+          '@/store': './src/store',
+          '@/screens': './src/screens',
+          '@/navigation': './src/navigation',
+          '@/utils': './src/utils',
+        },
+      },
+    ],
+  ],
+};

@@ -7,6 +7,7 @@ export const storageKeys = {
   REFRESH_TOKEN: 'refresh_token',
   USER: 'auth_user',
   ROLE: 'auth_role',
+  LANGUAGE: 'selected_language',
 };
 
 export const storageService = {
@@ -45,6 +46,14 @@ export const storageService = {
     } catch {
       return null;
     }
+  },
+
+  // Language selection
+  setLanguage: (lang: string) => {
+    storage.set(storageKeys.LANGUAGE, lang);
+  },
+  getLanguage: (): string => {
+    return storage.getString(storageKeys.LANGUAGE) || 'en';
   },
 
   // Clear

@@ -114,7 +114,7 @@ export default function DistributorProfileScreen() {
             />
           )}
         />
-        {errors.businessName && <Text style={styles.error}>{errors.businessName.message}</Text>}
+        {errors.businessName?.message && <Text style={styles.error}>{errors.businessName.message as string}</Text>}
 
         <Text style={styles.label}>GSTIN Registration</Text>
         <Controller
@@ -157,7 +157,7 @@ export default function DistributorProfileScreen() {
             />
           )}
         />
-        {errors.address && <Text style={styles.error}>{errors.address.message}</Text>}
+        {errors.address?.message && <Text style={styles.error}>{errors.address.message as string}</Text>}
 
         <Text style={styles.label}>Pincode coverage maps (Comma separated 6-digit codes) *</Text>
         <Controller
@@ -175,7 +175,7 @@ export default function DistributorProfileScreen() {
             />
           )}
         />
-        {errors.pincodeCoverage && <Text style={styles.error}>{errors.pincodeCoverage.message}</Text>}
+        {errors.pincodeCoverage?.message && <Text style={styles.error}>{errors.pincodeCoverage.message as string}</Text>}
 
         <TouchableOpacity
           style={styles.saveBtn}

@@ -111,7 +111,6 @@ export default function OtpScreen({ route, navigation }: any) {
                 keyboardType="number-pad"
                 maxLength={6}
                 textAlign="center"
-                letterSpacing={12}
                 onBlur={onBlur}
                 onChangeText={onChange}
                 value={value}
@@ -219,6 +218,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     height: 60,
     marginBottom: 8,
+    letterSpacing: 12,
   },
   errorText: {
     color: '#f87171',

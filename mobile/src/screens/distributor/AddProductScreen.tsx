@@ -103,7 +103,7 @@ export default function AddProductScreen({ navigation }: any) {
             />
           )}
         />
-        {errors.name && <Text style={styles.error}>{errors.name.message}</Text>}
+        {errors.name?.message && <Text style={styles.error}>{errors.name.message as string}</Text>}
 
         <Text style={styles.label}>Active Salt Composition</Text>
         <Controller
@@ -155,7 +155,7 @@ export default function AddProductScreen({ navigation }: any) {
                 />
               )}
             />
-            {errors.packSize && <Text style={styles.error}>{errors.packSize.message}</Text>}
+            {errors.packSize?.message && <Text style={styles.error}>{errors.packSize.message as string}</Text>}
           </View>
 
           <View style={styles.rowItem}>
@@ -197,7 +197,7 @@ export default function AddProductScreen({ navigation }: any) {
                 />
               )}
             />
-            {errors.mrp && <Text style={styles.error}>{errors.mrp.message}</Text>}
+            {errors.mrp?.message && <Text style={styles.error}>{errors.mrp.message as string}</Text>}
           </View>
 
           <View style={styles.rowItem}>
@@ -218,7 +218,7 @@ export default function AddProductScreen({ navigation }: any) {
                 />
               )}
             />
-            {errors.distributorPrice && <Text style={styles.error}>{errors.distributorPrice.message}</Text>}
+            {errors.distributorPrice?.message && <Text style={styles.error}>{errors.distributorPrice.message as string}</Text>}
           </View>
         </View>
 

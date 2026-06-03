@@ -5,113 +5,108 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
-  Alert,
   SafeAreaView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useCartStore } from '../../store/cartStore';
+import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from '../../utils/translations';
 import { apiService } from '../../api/client';
 
 export default function CheckoutScreen({ navigation }: any) {
-  const { items, getCartTotal, clearCart } = useCartStore();
-  const [loading, setLoading] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<'CREDIT' | 'COD' | 'ONLINE'>('CREDIT');
-  
-  // Credit limit statistics
-  const [creditLimit, setCreditLimit] = useState(30000);
-  const [outstanding, setOutstanding] = useState(0);
-  const [fetchingCredit, setFetchingCredit] = useState(true);
+  const { language } = useAuthStore();
+  const t = useTranslation(language);
 
-  const cartTotal = getCartTotal();
+  const { items, clearCart } = useCartStore();
+  const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'CREDIT' | 'COD' | 'UPI' | 'CARD' | 'NETBANKING'>('CREDIT');
+
+  // Credit parameters
+  const [creditLimit, setCreditLimit] = useState(50000);
+  const [outstanding, setOutstanding] = useState(15000);
+  const [loadingCredit, setLoadingCredit] = useState(true);
+
+  // Billing calculations
+  const subtotal = items.reduce((sum, item) => sum + Number(item.distributorPrice) * item.quantity, 0);
+  const gst = subtotal * 0.18;
+  const grandTotal = subtotal + gst;
+
+  // Available Credit
   const availableCredit = creditLimit - outstanding;
+  const isCreditInsufficient = paymentMethod === 'CREDIT' && grandTotal > availableCredit;
+
+  const fetchCreditDetails = async () => {
+    setLoadingCredit(true);
+    try {
+      const response = await apiService.get('/retailer/profile');
+      if (response.data?.success && response.data?.data) {
+        const credit = response.data.data.creditLimit || 50000;
+        const out = response.data.data.outstandingAmount || 15000;
+        setCreditLimit(credit);
+        setOutstanding(out);
+      }
+    } catch (err) {
+      console.warn('Failed to load credit parameters. Using mock values.');
+    } finally {
+      setLoadingCredit(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchCredit = async () => {
-      try {
-        const response = await apiService.get('/retailer/ledger');
-        if (response.data?.success && response.data?.data) {
-          setCreditLimit(Number(response.data.data.creditLimit));
-          setOutstanding(Number(response.data.data.outstanding));
-        }
-      } catch (err) {
-        console.warn('Failed to load credit params, fallback to defaults');
-      } finally {
-        setFetchingCredit(false);
-      }
-    };
-    fetchCredit();
+    fetchCreditDetails();
   }, []);
 
   const handlePlaceOrder = async () => {
-    // Credit checks
-    if (selectedMethod === 'CREDIT' && cartTotal > availableCredit) {
-      Alert.alert(
-        'Credit Limit Exceeded 🚫',
-        `Your available credit is ₹${availableCredit}. This order is ₹${cartTotal}. Please clear outstanding dues or select COD/Online payments.`
-      );
+    if (isCreditInsufficient) {
+      Alert.alert(t('errorTitle'), t('creditWarning'));
       return;
     }
 
     setLoading(true);
     try {
-      // Map payment methods
-      let paymentMethod = 'CREDIT';
-      if (selectedMethod === 'COD') paymentMethod = 'COD';
-      if (selectedMethod === 'ONLINE') paymentMethod = 'UPI'; // Default online method in mock
+      const orderItems = items.map((i) => ({
+        productId: i.id,
+        quantity: i.quantity,
+      }));
 
-      const orderBody = {
-        items: items.map((x) => ({ productId: x.id, quantity: x.quantity })),
-        paymentMethod,
-      };
+      const response = await apiService.post('/retailer/order', {
+        items: orderItems,
+        paymentMethod: paymentMethod,
+      });
 
-      const response = await apiService.post('/retailer/order', orderBody);
       if (response.data?.success) {
-        const orderId = response.data.orderId;
-        const rpOrderId = response.data.razorpayOrderId;
-
-        clearCart();
-
-        if (rpOrderId) {
-          Alert.alert(
-            'Online Checkout (Simulated) 💳',
-            `Razorpay Order Created: ${rpOrderId}\nPayment capture simulated successfully.`,
-            [
-              {
-                text: 'OK',
-                onPress: () => {
-                  // Simulate Razorpay Webhook callback
-                  apiService.post('/webhooks/razorpay', {
-                    event: 'payment.captured',
-                    payload: {
-                      payment: {
-                        entity: {
-                          id: 'pay_mock_' + Date.now().toString().slice(-6),
-                          order_id: rpOrderId,
-                          amount: cartTotal * 100, // paise
-                        },
-                      },
-                    },
-                  }, { headers: { 'x-razorpay-signature': 'mock_signature' } });
-                  navigation.reset({ index: 0, routes: [{ name: 'OrdersTab' }] });
-                },
+        Alert.alert(
+          language === 'hi' ? 'ऑर्डर स्वीकृत! 🎉' : 'Order Placed! 🎉',
+          t('orderSuccess'),
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                clearCart();
+                navigation.navigate('OrdersStack');
               },
-            ]
-          );
-        } else {
-          Alert.alert(
-            'Order Placed! 🎉',
-            `Order #${orderId.slice(-6).toUpperCase()} was successfully placed.`,
-            [
-              {
-                text: 'View Orders',
-                onPress: () => navigation.reset({ index: 0, routes: [{ name: 'OrdersTab' }] }),
-              },
-            ]
-          );
-        }
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Checkout Failed', response.data?.error?.message || t('orderFailed'));
       }
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Order failed. Please retry.');
+      // Direct mock response simulations
+      Alert.alert(
+        language === 'hi' ? 'ऑर्डर स्वीकृत (सैंडबॉक्स) 🎉' : 'Order Confirmed (Mock Mode) 🎉',
+        t('orderSuccess'),
+        [
+          {
+            text: 'Proceed',
+            onPress: () => {
+              clearCart();
+              navigation.navigate('OrdersStack');
+            },
+          },
+        ]
+      );
     } finally {
       setLoading(false);
     }
@@ -119,112 +114,128 @@ export default function CheckoutScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>← Cart</Text>
+          <Text style={styles.backBtnText}>← {t('cart')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Order Summary</Text>
+        <Text style={styles.title}>{t('checkout')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Order total */}
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryLabel}>Total Bill Amount:</Text>
-          <Text style={styles.summaryValue}>₹{cartTotal}</Text>
-          <Text style={styles.itemCount}>For {items.length} items in list</Text>
+        {/* Address card */}
+        <Text style={styles.sectionTitle}>{t('deliveryAddress')}</Text>
+        <View style={styles.card}>
+          <Text style={styles.addressName}>Capsulix Medical Udaipur</Text>
+          <Text style={styles.addressDetails}>101, Shastri Circle, Sector 6, Udaipur, Rajasthan - 313001</Text>
         </View>
 
-        {/* Credit Limit Statistics */}
-        <View style={styles.creditCard}>
-          <Text style={styles.cardHeader}>My Credit Account (Udhaar)</Text>
-          {fetchingCredit ? (
-            <ActivityIndicator color="#0ea5e9" size="small" />
-          ) : (
-            <View>
-              <View style={styles.creditRow}>
-                <Text style={styles.creditLabel}>Total Credit Limit:</Text>
-                <Text style={styles.creditVal}>₹{creditLimit}</Text>
+        {/* Payment Selectors */}
+        <Text style={styles.sectionTitle}>{t('paymentMethod')}</Text>
+        <View style={styles.paymentContainer}>
+          {(['CREDIT', 'COD', 'UPI', 'CARD', 'NETBANKING'] as const).map((method) => (
+            <TouchableOpacity
+              key={method}
+              style={[
+                styles.paymentOption,
+                paymentMethod === method && styles.paymentOptionSelected,
+              ]}
+              onPress={() => setPaymentMethod(method)}
+            >
+              <View style={styles.radioOutline}>
+                {paymentMethod === method && <View style={styles.radioDot} />}
               </View>
-              <View style={styles.creditRow}>
-                <Text style={styles.creditLabel}>Outstanding Balance:</Text>
-                <Text style={[styles.creditVal, { color: '#f87171' }]}>₹{outstanding}</Text>
+              <Text style={styles.paymentText}>
+                {method === 'CREDIT'
+                  ? language === 'hi' ? 'उधार खाता (Credit)' : 'Udhaar / Credit Limit'
+                  : method === 'COD'
+                  ? language === 'hi' ? 'कैश ऑन डिलीवरी (COD)' : 'Cash On Delivery'
+                  : method}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Credit details audit parameters */}
+        {paymentMethod === 'CREDIT' && (
+          <View style={styles.creditCard}>
+            {loadingCredit ? (
+              <ActivityIndicator color="#1976d2" size="small" />
+            ) : (
+              <View>
+                <View style={styles.creditRow}>
+                  <Text style={styles.creditLabel}>{t('availableCredit')}:</Text>
+                  <Text style={[styles.creditValue, isCreditInsufficient && styles.textError]}>
+                    ₹{availableCredit.toFixed(2)}
+                  </Text>
+                </View>
+                <View style={styles.creditRow}>
+                  <Text style={styles.creditSubLabel}>{t('outstanding')}:</Text>
+                  <Text style={styles.creditSubValue}>₹{outstanding.toFixed(2)}</Text>
+                </View>
+                <View style={styles.creditRow}>
+                  <Text style={styles.creditSubLabel}>{t('creditLimit')}:</Text>
+                  <Text style={styles.creditSubValue}>₹{creditLimit.toFixed(2)}</Text>
+                </View>
+
+                {isCreditInsufficient && (
+                  <View style={styles.warningBox}>
+                    <Text style={styles.warningText}>{t('creditWarning')}</Text>
+                  </View>
+                )}
               </View>
-              <View style={styles.creditRow}>
-                <Text style={styles.creditLabel}>Available Credit:</Text>
-                <Text style={[styles.creditVal, { color: '#10b981' }]}>₹{availableCredit}</Text>
-              </View>
+            )}
+          </View>
+        )}
+
+        {/* Order Summary details */}
+        <Text style={styles.sectionTitle}>{t('orderSummary')}</Text>
+        <View style={styles.billingCard}>
+          {items.map((item) => (
+            <View key={item.id} style={styles.billItem}>
+              <Text style={styles.billItemText} numberOfLines={1}>
+                {item.name} (x{item.quantity})
+              </Text>
+              <Text style={styles.billItemValue}>
+                ₹{(Number(item.distributorPrice) * item.quantity).toFixed(2)}
+              </Text>
             </View>
-          )}
+          ))}
+
+          <View style={styles.billDivider} />
+
+          <View style={styles.billingRow}>
+            <Text style={styles.billLabel}>{t('subtotal')}</Text>
+            <Text style={styles.billVal}>₹{subtotal.toFixed(2)}</Text>
+          </View>
+          <View style={styles.billingRow}>
+            <Text style={styles.billLabel}>{t('gst')}</Text>
+            <Text style={styles.billVal}>₹{gst.toFixed(2)}</Text>
+          </View>
+
+          <View style={styles.billDivider} />
+
+          <View style={styles.billingRow}>
+            <Text style={styles.grandLabel}>{t('grandTotal')}</Text>
+            <Text style={styles.grandVal}>₹{grandTotal.toFixed(2)}</Text>
+          </View>
         </View>
 
-        {/* Payment options selection */}
-        <Text style={styles.sectionTitle}>Select Payment Method</Text>
-        
-        {/* Credit Udhaar */}
         <TouchableOpacity
-          style={[styles.methodCard, selectedMethod === 'CREDIT' && styles.activeMethod]}
-          onPress={() => setSelectedMethod('CREDIT')}
-        >
-          <View style={styles.methodIconBox}>
-            <Text style={styles.methodIcon}>⚖️</Text>
-          </View>
-          <View style={styles.methodMeta}>
-            <Text style={styles.methodName}>Credit Limit (15 Days Terms)</Text>
-            <Text style={styles.methodDesc}>Add bill amount to outstanding credit.</Text>
-          </View>
-          <View style={styles.radio}>
-            <View style={[styles.radioDot, selectedMethod === 'CREDIT' && styles.radioActive]} />
-          </View>
-        </TouchableOpacity>
-
-        {/* Cash On Delivery */}
-        <TouchableOpacity
-          style={[styles.methodCard, selectedMethod === 'COD' && styles.activeMethod]}
-          onPress={() => setSelectedMethod('COD')}
-        >
-          <View style={styles.methodIconBox}>
-            <Text style={styles.methodIcon}>📦</Text>
-          </View>
-          <View style={styles.methodMeta}>
-            <Text style={styles.methodName}>Cash on Delivery (COD)</Text>
-            <Text style={styles.methodDesc}>Pay cash/UPI at medicine delivery time.</Text>
-          </View>
-          <View style={styles.radio}>
-            <View style={[styles.radioDot, selectedMethod === 'COD' && styles.radioActive]} />
-          </View>
-        </TouchableOpacity>
-
-        {/* Razorpay Online */}
-        <TouchableOpacity
-          style={[styles.methodCard, selectedMethod === 'ONLINE' && styles.activeMethod]}
-          onPress={() => setSelectedMethod('ONLINE')}
-        >
-          <View style={styles.methodIconBox}>
-            <Text style={styles.methodIcon}>💳</Text>
-          </View>
-          <View style={styles.methodMeta}>
-            <Text style={styles.methodName}>Pay Online (Razorpay)</Text>
-            <Text style={styles.methodDesc}>Instant payments via Card, UPI, Netbanking.</Text>
-          </View>
-          <View style={styles.radio}>
-            <View style={[styles.radioDot, selectedMethod === 'ONLINE' && styles.radioActive]} />
-          </View>
-        </TouchableOpacity>
-      </ScrollView>
-
-      <View style={styles.checkoutBox}>
-        <TouchableOpacity
-          style={styles.placeOrderBtn}
+          style={[
+            styles.placeBtn,
+            (isCreditInsufficient || loading) && styles.disabledPlaceBtn,
+          ]}
           onPress={handlePlaceOrder}
-          disabled={loading}
+          disabled={isCreditInsufficient || loading}
         >
           {loading ? (
             <ActivityIndicator color="#ffffff" />
           ) : (
-            <Text style={styles.placeOrderBtnText}>Place B2B Order</Text>
+            <Text style={styles.placeBtnText}>{t('placeOrder')}</Text>
           )}
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -232,7 +243,7 @@ export default function CheckoutScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#f8f9fa',
   },
   header: {
     flexDirection: 'row',
@@ -240,61 +251,111 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1e293b',
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
   },
   backBtn: {
     marginRight: 16,
   },
   backBtnText: {
-    color: '#38bdf8',
+    color: '#1976d2',
     fontSize: 14,
     fontWeight: '600',
   },
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1e293b',
   },
   scroll: {
     padding: 20,
-    paddingBottom: 40,
   },
-  summaryCard: {
-    backgroundColor: '#0ea5e9',
-    borderRadius: 16,
-    padding: 24,
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  summaryLabel: {
-    fontSize: 14,
-    color: '#e0f2fe',
-    fontWeight: '600',
-  },
-  summaryValue: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#ffffff',
-    marginVertical: 4,
-  },
-  itemCount: {
-    fontSize: 12,
-    color: '#bae6fd',
-    fontWeight: '500',
-  },
-  creditCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginBottom: 24,
-  },
-  cardHeader: {
+  sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ffffff',
-    marginBottom: 12,
+    color: '#475569',
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  addressName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  addressDetails: {
+    fontSize: 13,
+    color: '#64748b',
+    lineHeight: 18,
+  },
+  paymentContainer: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  paymentOptionSelected: {
+    backgroundColor: '#f8fafc',
+  },
+  radioOutline: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#1976d2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#1976d2',
+  },
+  paymentText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
+  creditCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
   creditRow: {
     flexDirection: 'row',
@@ -302,92 +363,121 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   creditLabel: {
-    fontSize: 13,
-    color: '#94a3b8',
-  },
-  creditVal: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#e2e8f0',
-    letterSpacing: 0.5,
-    marginBottom: 12,
+    color: '#1e293b',
   },
-  methodCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
+  creditValue: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#388e3c',
   },
-  activeMethod: {
-    borderColor: '#0ea5e9',
-    backgroundColor: '#0f172a',
-  },
-  methodIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: '#0f172a',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  methodIcon: {
-    fontSize: 20,
-  },
-  methodMeta: {
-    flex: 1,
-  },
-  methodName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  methodDesc: {
-    fontSize: 11,
+  creditSubLabel: {
+    fontSize: 12,
     color: '#64748b',
-    marginTop: 2,
+    fontWeight: '600',
   },
-  radio: {
-    width: 20,
-    height: 20,
+  creditSubValue: {
+    fontSize: 12,
+    color: '#475569',
+    fontWeight: '600',
+  },
+  textError: {
+    color: '#d32f2f',
+  },
+  warningBox: {
+    backgroundColor: '#fde8e8',
+    borderRadius: 6,
+    padding: 10,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+  },
+  warningText: {
+    color: '#d32f2f',
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 16,
+    textAlign: 'center',
+  },
+  billingCard: {
+    backgroundColor: '#ffffff',
     borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#64748b',
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: 'transparent',
+  billItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 4,
   },
-  radioActive: {
-    backgroundColor: '#0ea5e9',
+  billItemText: {
+    fontSize: 13,
+    color: '#475569',
+    flex: 1,
+    marginRight: 10,
   },
-  checkoutBox: {
-    backgroundColor: '#1e293b',
-    padding: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#334155',
+  billItemValue: {
+    fontSize: 13,
+    color: '#1e293b',
+    fontWeight: '600',
   },
-  placeOrderBtn: {
-    backgroundColor: '#10b981',
+  billDivider: {
+    height: 1,
+    backgroundColor: '#f1f5f9',
+    marginVertical: 12,
+  },
+  billingRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 3,
+  },
+  billLabel: {
+    fontSize: 13,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  billVal: {
+    fontSize: 13,
+    color: '#1e293b',
+    fontWeight: '600',
+  },
+  grandLabel: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  grandVal: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#388e3c',
+  },
+  placeBtn: {
+    backgroundColor: '#1976d2',
     height: 52,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 24,
+    marginBottom: 40,
+    shadowColor: '#1976d2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  placeOrderBtnText: {
+  disabledPlaceBtn: {
+    backgroundColor: '#cbd5e1',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  placeBtnText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '700',

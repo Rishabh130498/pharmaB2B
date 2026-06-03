@@ -1,216 +1,199 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
-  Alert,
+  ScrollView,
   SafeAreaView,
+  Alert,
 } from 'react-native';
-import { apiService } from '../../api/client';
+import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from '../../utils/translations';
+
+const TIMELINE_STEPS = ['PLACED', 'ACCEPTED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 export default function OrderDetailScreen({ route, navigation }: any) {
-  const { orderId } = route.params || {};
-  const { user } = useAuthStore();
-  const [order, setOrder] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
+  const { language } = useAuthStore();
+  const t = useTranslation(language);
 
-  const fetchOrderDetail = async () => {
-    setLoading(true);
-    try {
-      // Determine fetch URL by role
-      let url = `/retailer/order/${orderId}`;
-      if (user?.role === 'DISTRIBUTOR' || user?.role === 'ADMIN') {
-        // Distributor and Admin can fetch via admin audits
-        url = `/admin/order/${orderId}`;
-      }
-      
-      const response = await apiService.get(url);
-      if (response.data?.success && response.data?.data) {
-        setOrder(response.data.data);
-      }
-    } catch (err) {
-      console.warn('Failed to load order detail');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (orderId) {
-      fetchOrderDetail();
-    }
-  }, [orderId]);
-
-  // Handle order status updates (Distributor only)
-  const handleUpdateStatus = async (nextStatus: string) => {
-    setUpdating(true);
-    try {
-      const response = await apiService.post(`/distributor/order/${orderId}/status`, {
-        status: nextStatus,
-      });
-      if (response.data?.success) {
-        Alert.alert('Status Updated! 📦', `Order is now marked as ${nextStatus}.`);
-        fetchOrderDetail();
-      }
-    } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to update order status.');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  // Handle manual payments (Distributor only)
-  const handleRecordPayment = async () => {
-    if (!order) return;
-    Alert.prompt(
-      'Log Manual Payment 💵',
-      `Enter amount collected for COD / Bank Transfer (Total: ₹${order.totalAmount}):`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Log Payment',
-          onPress: async (amountStr) => {
-            const amount = Number(amountStr);
-            if (isNaN(amount) || amount <= 0) {
-              Alert.alert('Error', 'Invalid payment amount entered.');
-              return;
-            }
-            try {
-              const payBody = {
-                orderId: order.id,
-                amount,
-                method: order.paymentMethod === 'COD' ? 'COD' : 'BANK_TRANSFER',
-              };
-              const res = await apiService.post('/distributor/payment', payBody);
-              if (res.data?.success) {
-                Alert.alert('Success 🎉', 'Manual payment logged. Ledger updated.');
-                fetchOrderDetail();
-              }
-            } catch (err) {
-              Alert.alert('Error', 'Could not record manual payment.');
-            }
-          },
-        },
-      ],
-      'plain-text',
-      order.totalAmount.toString()
-    );
-  };
-
-  const handleDownloadInvoice = () => {
-    Alert.alert(
-      'Invoice PDF 📄',
-      `Invoice generated successfully!\nURL: ${order?.invoiceUrl || 'https://cloudflare-r2.com/invoices/' + order?.id + '.pdf'}\nOpening in browser.`
-    );
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0ea5e9" />
-      </View>
-    );
-  }
+  const { order } = route.params || {};
+  const { addToCart } = useCartStore();
 
   if (!order) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>Order not found.</Text>
+        <Text style={styles.errorText}>No order details found.</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.backBtnText}>{t('back')}</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
-  const shortId = order.id.slice(-6).toUpperCase();
-  const isDistributor = user?.role === 'DISTRIBUTOR';
+  const handleReorder = () => {
+    if (order.items && Array.isArray(order.items)) {
+      order.items.forEach((item: any) => {
+        // Mock product mapping for cart format
+        const productData = item.product || {
+          id: item.productId,
+          name: item.name || 'Sample Medicine',
+          distributorPrice: item.unitPrice,
+          company: 'Capsulix Wholesaler',
+          packSize: '10 Tablets',
+          stockStatus: true,
+          mrp: item.mrp || item.unitPrice * 1.2,
+        };
+        for (let i = 0; i < item.quantity; i++) {
+          addToCart(productData);
+        }
+      });
+      Alert.alert(
+        language === 'hi' ? 'कार्ट में जोड़ा गया' : 'Added to Cart',
+        language === 'hi'
+          ? 'सभी दवाइयां फिर से ऑर्डर करने के लिए कार्ट में जोड़ दी गई हैं।'
+          : 'All order items have been appended to your cart.',
+        [
+          {
+            text: 'View Cart',
+            onPress: () => navigation.navigate('Cart'),
+          },
+          { text: 'OK', style: 'cancel' },
+        ]
+      );
+    }
+  };
+
+  const handleDownloadInvoice = () => {
+    Alert.alert(
+      language === 'hi' ? 'इनवॉइस डाउनलोड' : 'Download Invoice',
+      language === 'hi'
+        ? 'जीएसटी इनवॉइस पीडीएफ आपके डिवाइस पर डाउनलोड की जा रही है...'
+        : 'Downloading your official GST invoice PDF document...'
+    );
+  };
+
+  // Render vertical timeline tracker
+  const renderTimeline = () => {
+    const currentIdx = TIMELINE_STEPS.indexOf(order.status);
+    return (
+      <View style={styles.timelineContainer}>
+        {TIMELINE_STEPS.map((step, idx) => {
+          const isDone = idx <= currentIdx;
+          const isCurrent = idx === currentIdx;
+          return (
+            <View key={step} style={styles.timelineRow}>
+              <View style={styles.timelineLeft}>
+                <View
+                  style={[
+                    styles.timelineDot,
+                    isDone && styles.dotDone,
+                    isCurrent && styles.dotCurrent,
+                  ]}
+                />
+                {idx < TIMELINE_STEPS.length - 1 && (
+                  <View style={[styles.timelineLine, isDone && styles.lineDone]} />
+                )}
+              </View>
+              <View style={styles.timelineRight}>
+                <Text
+                  style={[
+                    styles.timelineStepText,
+                    isDone && styles.textDone,
+                    isCurrent && styles.textCurrent,
+                  ]}
+                >
+                  {step}
+                </Text>
+                {isCurrent && (
+                  <Text style={styles.timelineSubText}>
+                    {language === 'hi' ? 'वर्तमान स्थिति' : 'Active Status'}
+                  </Text>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const subtotal = Number(order.totalAmount) / 1.18;
+  const gst = Number(order.totalAmount) - subtotal;
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>← Back</Text>
+          <Text style={styles.backBtnText}>← {language === 'hi' ? 'ऑर्डर सूची' : 'Orders'}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Order Summary #{shortId}</Text>
+        <Text style={styles.title}>{t('orderId')}: #{order.id.slice(0, 8)}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Status Dashboard card */}
-        <View style={styles.statusCard}>
-          <Text style={styles.statusLabel}>Order Status: <Text style={styles.statusVal}>{order.status}</Text></Text>
-          <Text style={styles.statusLabel}>Payment: <Text style={[styles.statusVal, { color: order.paymentStatus === 'PAID' ? '#10b981' : '#fbbf24' }]}>{order.paymentStatus}</Text></Text>
-          <Text style={styles.methodLabel}>Method: {order.paymentMethod}</Text>
+        {/* Order Details Metadata */}
+        <View style={styles.card}>
+          <Text style={styles.wholesalerLabel}>Wholesaler Wholesalers</Text>
+          <Text style={styles.wholesalerTitle}>Capsulix Udaipur Wholesalers</Text>
+          <Text style={styles.wholesalerMeta}>GSTIN: 08AAAAA1111A1Z1</Text>
+          <Text style={styles.wholesalerMeta}>License: Udaipur-20B-112233</Text>
         </View>
 
-        {/* Action Panel for Wholesaler/Distributor */}
-        {isDistributor && (
-          <View style={styles.adminPanel}>
-            <Text style={styles.panelTitle}>Distributor Dispatch Actions</Text>
-            {updating ? (
-              <ActivityIndicator color="#10b981" />
-            ) : (
-              <View style={styles.actionRow}>
-                {order.status === 'PLACED' && (
-                  <TouchableOpacity style={styles.actionBtn} onPress={() => handleUpdateStatus('ACCEPTED')}>
-                    <Text style={styles.actionBtnText}>Accept</Text>
-                  </TouchableOpacity>
-                )}
-                {order.status === 'ACCEPTED' && (
-                  <TouchableOpacity style={styles.actionBtn} onPress={() => handleUpdateStatus('PACKED')}>
-                    <Text style={styles.actionBtnText}>Pack Stocks</Text>
-                  </TouchableOpacity>
-                )}
-                {order.status === 'PACKED' && (
-                  <TouchableOpacity style={styles.actionBtn} onPress={() => handleUpdateStatus('OUT_FOR_DELIVERY')}>
-                    <Text style={styles.actionBtnText}>Dispatch</Text>
-                  </TouchableOpacity>
-                )}
-                {order.status === 'OUT_FOR_DELIVERY' && (
-                  <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#10b981' }]} onPress={() => handleUpdateStatus('DELIVERED')}>
-                    <Text style={styles.actionBtnText}>Deliver ✔</Text>
-                  </TouchableOpacity>
-                )}
+        {/* Vertical Timeline Status */}
+        <Text style={styles.sectionTitle}>{t('timeline')}</Text>
+        <View style={styles.card}>{renderTimeline()}</View>
+
+        {/* Ordered items listing */}
+        <Text style={styles.sectionTitle}>{language === 'hi' ? 'आर्डर की दवाइयां' : 'Ordered Products'}</Text>
+        <View style={styles.card}>
+          {order.items &&
+            order.items.map((item: any) => (
+              <View key={item.id} style={styles.itemRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.itemName}>{item.product?.name || 'Sample Medicine'}</Text>
+                  <Text style={styles.itemMeta}>
+                    {item.product?.company} • {item.product?.packSize}
+                  </Text>
+                  <Text style={styles.itemQty}>Qty: {item.quantity}</Text>
+                </View>
+                <Text style={styles.itemTotal}>
+                  ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
+                </Text>
               </View>
-            )}
+            ))}
 
-            {order.paymentStatus !== 'PAID' && (
-              <TouchableOpacity style={styles.paymentRecordBtn} onPress={handleRecordPayment}>
-                <Text style={styles.paymentRecordBtnText}>💵 Collect Cash / Record Payment</Text>
-              </TouchableOpacity>
-            )}
+          <View style={styles.divider} />
+
+          <View style={styles.billRow}>
+            <Text style={styles.billLabel}>{t('subtotal')}</Text>
+            <Text style={styles.billValue}>₹{subtotal.toFixed(2)}</Text>
           </View>
-        )}
+          <View style={styles.billRow}>
+            <Text style={styles.billLabel}>{t('gst')}</Text>
+            <Text style={styles.billValue}>₹{gst.toFixed(2)}</Text>
+          </View>
 
-        {/* Invoice Actions */}
-        {order.status === 'DELIVERED' && (
-          <TouchableOpacity style={styles.invoiceBtn} onPress={handleDownloadInvoice}>
-            <Text style={styles.invoiceBtnText}>📄 Download GST Invoice PDF</Text>
+          <View style={styles.divider} />
+
+          <View style={styles.billRow}>
+            <Text style={styles.grandLabel}>{t('grandTotal')}</Text>
+            <Text style={styles.grandValue}>₹{Number(order.totalAmount).toFixed(2)}</Text>
+          </View>
+        </View>
+
+        {/* Action Button Triggers */}
+        <View style={styles.actionsContainer}>
+          {order.status === 'DELIVERED' && (
+            <TouchableOpacity style={styles.invoiceBtn} onPress={handleDownloadInvoice}>
+              <Text style={styles.invoiceBtnText}>📄 {t('downloadInvoice')}</Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity style={styles.reorderBtn} onPress={handleReorder}>
+            <Text style={styles.reorderBtnText}>🔄 {t('reorder')}</Text>
           </TouchableOpacity>
-        )}
-
-        {/* Items List */}
-        <Text style={styles.sectionTitle}>Ordered Products List</Text>
-        <View style={styles.itemsCard}>
-          {order.items?.map((item: any) => (
-            <View key={item.id} style={styles.itemRow}>
-              <View style={styles.itemMeta}>
-                <Text style={styles.itemName}>{item.name || item.product?.name || 'Generic Medicine'}</Text>
-                <Text style={styles.itemQty}>{item.quantity} units x ₹{item.unitPrice}</Text>
-              </View>
-              <Text style={styles.itemTotal}>₹{item.total || (item.quantity * item.unitPrice)}</Text>
-            </View>
-          ))}
-          <View style={styles.totalDivider} />
-          <View style={styles.grandTotalRow}>
-            <Text style={styles.grandTotalLabel}>Grand Total (Est):</Text>
-            <Text style={styles.grandTotalVal}>₹{order.totalAmount}</Text>
-          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -220,7 +203,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#f8f9fa',
   },
   header: {
     flexDirection: 'row',
@@ -228,175 +211,221 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1e293b',
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
   },
   backBtn: {
     marginRight: 16,
   },
   backBtnText: {
-    color: '#38bdf8',
+    color: '#1976d2',
     fontSize: 14,
     fontWeight: '600',
   },
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1e293b',
   },
   scroll: {
     padding: 20,
-    paddingBottom: 40,
   },
-  statusCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginBottom: 20,
-  },
-  statusLabel: {
+  sectionTitle: {
     fontSize: 14,
+    fontWeight: '700',
+    color: '#475569',
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  wholesalerLabel: {
+    fontSize: 10,
     color: '#94a3b8',
-    marginVertical: 2,
-    fontWeight: '600',
-  },
-  statusVal: {
-    color: '#ffffff',
     fontWeight: '800',
+    letterSpacing: 0.5,
   },
-  methodLabel: {
+  wholesalerTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1e293b',
+    marginTop: 2,
+  },
+  wholesalerMeta: {
     fontSize: 12,
     color: '#64748b',
-    marginTop: 8,
-    fontWeight: '500',
+    marginTop: 4,
+    fontWeight: '600',
   },
-  adminPanel: {
-    backgroundColor: '#111827',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#1f2937',
-    padding: 16,
-    marginBottom: 20,
+  timelineContainer: {
+    paddingVertical: 10,
   },
-  panelTitle: {
+  timelineRow: {
+    flexDirection: 'row',
+    height: 60,
+  },
+  timelineLeft: {
+    alignItems: 'center',
+    marginRight: 16,
+    width: 20,
+  },
+  timelineDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#cbd5e1',
+    zIndex: 2,
+  },
+  dotDone: {
+    backgroundColor: '#388e3c',
+  },
+  dotCurrent: {
+    backgroundColor: '#1976d2',
+    borderWidth: 3,
+    borderColor: '#93c5fd',
+  },
+  timelineLine: {
+    width: 2,
+    height: 48,
+    backgroundColor: '#cbd5e1',
+    position: 'absolute',
+    top: 14,
+    zIndex: 1,
+  },
+  lineDone: {
+    backgroundColor: '#388e3c',
+  },
+  timelineRight: {
+    flex: 1,
+    justifyContent: 'flex-start',
+  },
+  timelineStepText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#9ca3af',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: 12,
+    fontWeight: '600',
+    color: '#94a3b8',
   },
-  actionRow: {
+  textDone: {
+    color: '#388e3c',
+  },
+  textCurrent: {
+    color: '#1976d2',
+    fontWeight: '800',
+  },
+  timelineSubText: {
+    fontSize: 10,
+    color: '#1976d2',
+    marginTop: 2,
+    fontWeight: '700',
+  },
+  itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
   },
-  actionBtn: {
-    flex: 1,
-    backgroundColor: '#2563eb',
-    height: 40,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 4,
+  itemName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
   },
-  actionBtnText: {
-    color: '#ffffff',
+  itemMeta: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  itemQty: {
     fontSize: 12,
-    fontWeight: '700',
+    color: '#475569',
+    marginTop: 4,
+    fontWeight: '600',
   },
-  paymentRecordBtn: {
-    backgroundColor: '#10b981',
-    height: 44,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 16,
+  itemTotal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1e293b',
   },
-  paymentRecordBtnText: {
-    color: '#ffffff',
+  divider: {
+    height: 1,
+    backgroundColor: '#e2e8f0',
+    marginVertical: 12,
+  },
+  billRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 3,
+  },
+  billLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  billValue: {
+    fontSize: 13,
+    color: '#1e293b',
+    fontWeight: '600',
+  },
+  grandLabel: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  grandValue: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#388e3c',
+  },
+  actionsContainer: {
+    marginTop: 8,
+    marginBottom: 40,
   },
   invoiceBtn: {
-    backgroundColor: '#3b82f6',
-    borderRadius: 12,
+    backgroundColor: '#388e3c',
     height: 48,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
+    marginBottom: 12,
   },
   invoiceBtnText: {
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '700',
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#e2e8f0',
-    marginBottom: 12,
-  },
-  itemsCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  itemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: 8,
-  },
-  itemMeta: {
-    flex: 1,
-    marginRight: 10,
-  },
-  itemName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  itemQty: {
-    fontSize: 11,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  itemTotal: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  totalDivider: {
-    height: 1,
-    backgroundColor: '#334155',
-    marginVertical: 14,
-  },
-  grandTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  grandTotalLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#94a3b8',
-  },
-  grandTotalVal: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#10b981',
-  },
-  center: {
-    flex: 1,
-    backgroundColor: '#0f172a',
+  reorderBtn: {
+    backgroundColor: '#1976d2',
+    height: 48,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  error: {
-    color: '#f87171',
+  reorderBtnText: {
+    color: '#ffffff',
     fontSize: 14,
+    fontWeight: '700',
+  },
+  center: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  errorText: {
+    color: '#d32f2f',
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 16,
   },
 });

@@ -1,80 +1,253 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Alert } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+  Alert,
+  ScrollView,
+  Modal,
+  FlatList,
+  ActivityIndicator,
+} from 'react-native';
 import { useCartStore } from '../../store/cartStore';
+import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from '../../utils/translations';
+import { apiService } from '../../api/client';
 
 export default function ProductDetailScreen({ route, navigation }: any) {
+  const { language } = useAuthStore();
+  const t = useTranslation(language);
+
   const { product } = route.params || {};
   const { addToCart } = useCartStore();
+
+  const [quantity, setQuantity] = useState(1);
+  const [substitutesModal, setSubstitutesModal] = useState(false);
+  const [substitutes, setSubstitutes] = useState<any[]>([]);
+  const [loadingSubs, setLoadingSubs] = useState(false);
 
   if (!product) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>No product information found.</Text>
+        <Text style={styles.errorText}>{t('errorNoProduct')}</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.backBtnText}>{t('back')}</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
+  const mrpNum = Number(product.mrp) || 0;
+  const priceNum = Number(product.distributorPrice) || 0;
+  const savings = Math.max(0, mrpNum - priceNum).toFixed(2);
+
   const handleAddToCart = () => {
-    addToCart(product);
-    Alert.alert('Success', `${product.name} added to cart!`);
+    // Add product to cart with custom quantity
+    for (let i = 0; i < quantity; i++) {
+      addToCart(product);
+    }
+    Alert.alert(t('addedToCart'), `${product.name} (x${quantity})`);
+    navigation.goBack();
+  };
+
+  const handleIncrement = () => {
+    if (quantity < 1000) setQuantity((q) => q + 1);
+  };
+
+  const handleDecrement = () => {
+    if (quantity > 1) setQuantity((q) => q - 1);
+  };
+
+  const handleViewSubstitutes = async () => {
+    setSubstitutesModal(true);
+    setLoadingSubs(true);
+    try {
+      const response = await apiService.get('/retailer/catalog');
+      if (response.data?.success) {
+        // filter other products sharing the same salt composition or manufacturer
+        const filtered = response.data.data.filter(
+          (p: any) =>
+            p.id !== product.id &&
+            ((p.salt && product.salt && p.salt.toLowerCase() === product.salt.toLowerCase()) ||
+              p.company === product.company)
+        );
+        setSubstitutes(filtered);
+      }
+    } catch (err) {
+      console.warn('Failed to load substitutes');
+    } finally {
+      setLoadingSubs(false);
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>← Catalog</Text>
+          <Text style={styles.backBtnText}>← {t('back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Product Specifications</Text>
+        <Text style={styles.title}>{t('checkout')}</Text>
       </View>
 
-      <View style={styles.card}>
-        <View style={styles.badgeRow}>
-          <Text style={styles.scheduleBadge}>{product.schedule || 'OTC'}</Text>
-          <Text style={styles.stockBadge}>{product.stockStatus ? 'In Stock' : 'Out of Stock'}</Text>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.card}>
+          {/* Badge Row */}
+          <View style={styles.badgeRow}>
+            {product.schedule && (
+              <Text style={styles.scheduleBadge}>{product.schedule}</Text>
+            )}
+            <Text
+              style={[
+                styles.stockBadge,
+                product.stockStatus ? styles.inStock : styles.outStock,
+              ]}
+            >
+              {product.stockStatus ? t('inStock') : t('outOfStock')}
+            </Text>
+          </View>
+
+          {/* Product Names */}
+          <Text style={styles.name}>{product.name}</Text>
+          <Text style={styles.saltTitle}>{t('scheduleBadge')}</Text>
+          <Text style={styles.saltContent}>{product.salt || 'No Salt Composition listed.'}</Text>
+
+          <View style={styles.divider} />
+
+          {/* Details Grid */}
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>{t('manufacturer')}</Text>
+              <Text style={styles.metaValue}>{product.company || 'Unknown'}</Text>
+            </View>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>{t('packSize')}</Text>
+              <Text style={styles.metaValue}>{product.packSize}</Text>
+            </View>
+          </View>
+
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>{t('hsnCode')}</Text>
+              <Text style={styles.metaValue}>{product.hsnCode || '3004 9099'}</Text>
+            </View>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>{t('mrpPrice')}</Text>
+              <Text style={[styles.metaValue, styles.mrpText]}>₹{product.mrp}</Text>
+            </View>
+          </View>
+
+          {/* Savings Callout */}
+          {Number(savings) > 0 && (
+            <View style={styles.savingsCallout}>
+              <Text style={styles.savingsText}>
+                💰 {language === 'hi' ? 'आपकी कुल बचत:' : 'Your Savings:'} ₹{savings} ({Math.round((Number(savings)/mrpNum)*100)}% Off)
+              </Text>
+            </View>
+          )}
+
+          {/* Price Callout */}
+          <View style={styles.priceCallout}>
+            <Text style={styles.priceLabel}>{t('distributorPrice')}</Text>
+            <View style={styles.priceRow}>
+              <Text style={styles.priceSymbol}>₹</Text>
+              <Text style={styles.priceAmount}>{product.distributorPrice}</Text>
+              <Text style={styles.taxLabel}>+ GST</Text>
+            </View>
+          </View>
         </View>
 
-        <Text style={styles.name}>{product.name}</Text>
-        <Text style={styles.saltTitle}>Active Salt Composition</Text>
-        <Text style={styles.saltContent}>{product.salt || 'No active composition listed.'}</Text>
+        {/* Action Blocks */}
+        {product.stockStatus ? (
+          <View style={styles.actionContainer}>
+            {/* Quantity Selector */}
+            <View style={styles.qtyRow}>
+              <Text style={styles.qtyLabel}>{t('quantity')}:</Text>
+              <View style={styles.qtySelector}>
+                <TouchableOpacity style={styles.qtyBtn} onPress={handleDecrement}>
+                  <Text style={styles.qtyBtnText}>-</Text>
+                </TouchableOpacity>
+                <Text style={styles.qtyValue}>{quantity}</Text>
+                <TouchableOpacity style={styles.qtyBtn} onPress={handleIncrement}>
+                  <Text style={styles.qtyBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
 
-        <View style={styles.divider} />
-
-        <View style={styles.metaGrid}>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>MANUFACTURER</Text>
-            <Text style={styles.metaValue}>{product.company || 'Unknown Brand'}</Text>
+            <TouchableOpacity style={styles.orderBtn} onPress={handleAddToCart}>
+              <Text style={styles.orderBtnText}>{t('addToCart')}</Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>PACK SIZE</Text>
-            <Text style={styles.metaValue}>{product.packSize}</Text>
+        ) : (
+          <View style={styles.actionContainer}>
+            <TouchableOpacity style={styles.substituteBtn} onPress={handleViewSubstitutes}>
+              <Text style={styles.substituteBtnText}>{t('substitutes')}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Substitutes Modal */}
+      <Modal
+        visible={substitutesModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setSubstitutesModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('substitutes')}</Text>
+              <TouchableOpacity onPress={() => setSubstitutesModal(false)} style={styles.modalClose}>
+                <Text style={styles.modalCloseText}>✖</Text>
+              </TouchableOpacity>
+            </View>
+
+            {loadingSubs ? (
+              <ActivityIndicator size="large" color="#1976d2" style={{ marginVertical: 32 }} />
+            ) : substitutes.length === 0 ? (
+              <View style={styles.modalEmpty}>
+                <Text style={styles.modalEmptyText}>
+                  {language === 'hi' ? 'कोई वैकल्पिक दवा नहीं मिली।' : 'No substitute medicines found.'}
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={substitutes}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ paddingVertical: 12 }}
+                renderItem={({ item }) => (
+                  <View style={styles.subItemCard}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.subItemName}>{item.name}</Text>
+                      <Text style={styles.subItemDetails}>
+                        {item.company} • {item.packSize}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={styles.subItemPrice}>₹{item.distributorPrice}</Text>
+                      <TouchableOpacity
+                        style={[styles.subAddBtn, !item.stockStatus && styles.disabledAddBtn]}
+                        disabled={!item.stockStatus}
+                        onPress={() => {
+                          addToCart(item);
+                          setSubstitutesModal(false);
+                          Alert.alert(t('addedToCart'), item.name);
+                          navigation.goBack();
+                        }}
+                      >
+                        <Text style={styles.subAddBtnText}>+ {t('addToCart')}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+              />
+            )}
           </View>
         </View>
-
-        <View style={styles.metaGrid}>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>HSN CODE</Text>
-            <Text style={styles.metaValue}>{product.hsnCode || '3004 9099'}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>MRP PRICE</Text>
-            <Text style={[styles.metaValue, styles.lineThrough]}>₹{product.mrp}</Text>
-          </View>
-        </View>
-
-        <View style={styles.priceSection}>
-          <Text style={styles.priceLabel}>Distributor Price (UDHAAR/COD/ONLINE):</Text>
-          <View style={styles.priceValueRow}>
-            <Text style={styles.priceSymbol}>₹</Text>
-            <Text style={styles.priceValueAmount}>{product.distributorPrice}</Text>
-            <Text style={styles.taxLabel}>+ GST Applicable</Text>
-          </View>
-        </View>
-      </View>
-
-      <TouchableOpacity style={styles.orderBtn} onPress={handleAddToCart}>
-        <Text style={styles.orderBtnText}>Add To Cart</Text>
-      </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -82,43 +255,52 @@ export default function ProductDetailScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
-    padding: 20,
+    backgroundColor: '#f8f9fa',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
-    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
   },
   backBtn: {
     marginRight: 16,
   },
   backBtnText: {
-    color: '#38bdf8',
+    color: '#1976d2',
     fontSize: 14,
     fontWeight: '600',
   },
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1e293b',
+  },
+  scroll: {
+    padding: 20,
   },
   card: {
-    backgroundColor: '#1e293b',
+    backgroundColor: '#ffffff',
     borderRadius: 16,
-    padding: 24,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: '#334155',
-    flex: 1,
+    borderColor: '#e2e8f0',
   },
   badgeRow: {
     flexDirection: 'row',
     marginBottom: 16,
   },
   scheduleBadge: {
-    backgroundColor: '#7f1d1d',
-    color: '#f87171',
+    backgroundColor: '#ffebee',
+    color: '#d32f2f',
     fontSize: 11,
     fontWeight: '800',
     paddingHorizontal: 8,
@@ -128,8 +310,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   stockBadge: {
-    backgroundColor: '#064e3b',
-    color: '#34d399',
     fontSize: 11,
     fontWeight: '800',
     paddingHorizontal: 8,
@@ -137,31 +317,38 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
+  inStock: {
+    backgroundColor: '#e8f5e9',
+    color: '#388e3c',
+  },
+  outStock: {
+    backgroundColor: '#ffebee',
+    color: '#d32f2f',
+  },
   name: {
     fontSize: 22,
-    fontWeight: '900',
-    color: '#ffffff',
-    marginBottom: 16,
+    fontWeight: '800',
+    color: '#1e293b',
+    marginBottom: 12,
   },
   saltTitle: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 1,
+    color: '#94a3b8',
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   saltContent: {
     fontSize: 14,
-    color: '#cbd5e1',
+    color: '#475569',
     marginTop: 4,
-    lineHeight: 20,
   },
   divider: {
     height: 1,
-    backgroundColor: '#334155',
-    marginVertical: 20,
+    backgroundColor: '#f1f5f9',
+    marginVertical: 18,
   },
-  metaGrid: {
+  metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 16,
@@ -172,33 +359,47 @@ const styles = StyleSheet.create({
   metaLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 1,
+    color: '#94a3b8',
+    letterSpacing: 0.5,
   },
   metaValue: {
     fontSize: 14,
-    color: '#ffffff',
+    color: '#1e293b',
     fontWeight: '600',
     marginTop: 4,
   },
-  lineThrough: {
+  mrpText: {
     textDecorationLine: 'line-through',
-    color: '#64748b',
+    color: '#94a3b8',
   },
-  priceSection: {
-    backgroundColor: '#0f172a',
+  savingsCallout: {
+    backgroundColor: '#e8f5e9',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    marginVertical: 12,
+    borderWidth: 1,
+    borderColor: '#c8e6c9',
+  },
+  savingsText: {
+    color: '#388e3c',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  priceCallout: {
+    backgroundColor: '#f8f9fa',
     borderRadius: 12,
     padding: 16,
-    marginTop: 24,
+    marginTop: 8,
     borderWidth: 1,
-    borderColor: '#1e293b',
+    borderColor: '#e2e8f0',
   },
   priceLabel: {
     fontSize: 11,
-    color: '#94a3b8',
+    color: '#64748b',
     fontWeight: '600',
   },
-  priceValueRow: {
+  priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     marginTop: 6,
@@ -206,42 +407,181 @@ const styles = StyleSheet.create({
   priceSymbol: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#10b981',
+    color: '#388e3c',
     marginRight: 2,
   },
-  priceValueAmount: {
-    fontSize: 32,
+  priceAmount: {
+    fontSize: 30,
     fontWeight: '900',
-    color: '#10b981',
+    color: '#388e3c',
   },
   taxLabel: {
-    fontSize: 12,
-    color: '#64748b',
-    marginLeft: 8,
+    fontSize: 11,
+    color: '#94a3b8',
+    marginLeft: 6,
     fontWeight: '600',
   },
+  actionContainer: {
+    marginTop: 20,
+  },
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ffffff',
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 16,
+  },
+  qtyLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  qtySelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  qtyBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
+  qtyBtnText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#475569',
+  },
+  qtyValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1e293b',
+    marginHorizontal: 18,
+  },
   orderBtn: {
-    backgroundColor: '#0ea5e9',
+    backgroundColor: '#1976d2',
     height: 52,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 16,
-    marginBottom: 10,
+    shadowColor: '#1976d2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
   },
   orderBtnText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '700',
   },
-  center: {
-    flex: 1,
-    backgroundColor: '#0f172a',
+  substituteBtn: {
+    backgroundColor: '#d32f2f',
+    height: 52,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  substituteBtnText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  center: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
   errorText: {
-    color: '#f87171',
+    color: '#d32f2f',
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '75%',
+    padding: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+    paddingBottom: 14,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  modalClose: {
+    padding: 4,
+  },
+  modalCloseText: {
+    fontSize: 18,
+    color: '#94a3b8',
+  },
+  modalEmpty: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  modalEmptyText: {
+    color: '#94a3b8',
     fontSize: 14,
+  },
+  subItemCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  subItemName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  subItemDetails: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  subItemPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#388e3c',
+  },
+  subAddBtn: {
+    backgroundColor: '#1976d2',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    marginTop: 6,
+  },
+  subAddBtnText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  disabledAddBtn: {
+    backgroundColor: '#cbd5e1',
   },
 });

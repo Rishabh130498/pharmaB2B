@@ -14,11 +14,13 @@ interface AuthState {
   refreshTokenStr: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  language: 'en' | 'hi';
   setAuth: (user: User, token: string, refreshToken: string) => void;
   updateUserStatus: (status: string) => void;
   logout: () => void;
   refreshToken: () => Promise<string | null>;
   setLoading: (loading: boolean) => void;
+  setLanguage: (lang: 'en' | 'hi') => void;
   initialize: () => void;
 }
 
@@ -28,6 +30,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshTokenStr: null,
   isAuthenticated: false,
   isLoading: true,
+  language: 'en',
 
   setAuth: (user: User, token: string, refreshToken: string) => {
     storageService.setToken(token);
@@ -114,10 +117,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: loading });
   },
 
+  setLanguage: (lang: 'en' | 'hi') => {
+    storageService.setLanguage(lang);
+    set({ language: lang });
+  },
+
   initialize: () => {
     const token = storageService.getToken();
     const refreshToken = storageService.getRefreshToken();
     const user = storageService.getUser();
+    const storedLang = storageService.getLanguage();
+    const language = (storedLang === 'hi' || storedLang === 'en') ? storedLang : 'en';
 
     if (token && refreshToken && user) {
       set({
@@ -126,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         refreshTokenStr: refreshToken,
         isAuthenticated: true,
         isLoading: false,
+        language,
       });
     } else {
       set({
@@ -134,6 +145,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         refreshTokenStr: null,
         isAuthenticated: false,
         isLoading: false,
+        language,
       });
     }
   },

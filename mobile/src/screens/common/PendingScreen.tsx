@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   FlatList,
   Alert,
+  Platform,
 } from 'react-native';
 import { useAuthStore } from '../../store/authStore';
 import { apiService } from '../../api/client';

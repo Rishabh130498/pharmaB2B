@@ -5,6 +5,8 @@ export interface CartItem {
   name: string;
   distributorPrice: number;
   mrp: number;
+  company?: string;
+  packSize?: string;
   quantity: number;
 }
 
@@ -37,6 +39,8 @@ export const useCartStore = create<CartState>((set, get) => ({
           name: product.name,
           distributorPrice: Number(product.distributorPrice),
           mrp: Number(product.mrp),
+          company: product.company,
+          packSize: product.packSize,
           quantity: 1,
         }],
       });

@@ -3,110 +3,214 @@ import {
   View,
   Text,
   StyleSheet,
+  TouchableOpacity,
   FlatList,
-  ActivityIndicator,
   SafeAreaView,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { apiService } from '../../api/client';
+import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from '../../utils/translations';
 
-export default function LedgerScreen({ route }: any) {
-  // If navigated by distributor, retailerId is passed. Otherwise fetches own.
-  const { retailerId } = route.params || {};
+export default function LedgerScreen() {
+  const { language } = useAuthStore();
+  const t = useTranslation(language);
 
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'DEBIT' | 'CREDIT'>('ALL');
   const [ledger, setLedger] = useState<any[]>([]);
-  const [outstanding, setOutstanding] = useState(0);
-  const [creditLimit, setCreditLimit] = useState(0);
-  const [availableCredit, setAvailableCredit] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Credit limits parameters
+  const [creditLimit, setCreditLimit] = useState(50000);
+  const [outstanding, setOutstanding] = useState(15000);
+
+  const availableCredit = creditLimit - outstanding;
+
+  const loadData = async (showLoadingIndicator = true) => {
+    if (showLoadingIndicator) setLoading(true);
+    setError(null);
+    try {
+      // Fetch credit limits profile
+      const profResponse = await apiService.get('/retailer/profile');
+      if (profResponse.data?.success && profResponse.data?.data) {
+        setCreditLimit(profResponse.data.data.creditLimit || 50000);
+        setOutstanding(profResponse.data.data.outstandingAmount || 15000);
+      }
+
+      // Fetch ledger history entries
+      const ledgResponse = await apiService.get('/retailer/ledger');
+      if (ledgResponse.data?.success) {
+        setLedger(ledgResponse.data.data);
+      } else {
+        setError(ledgResponse.data?.error?.message || 'Failed to load ledger records.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Connection failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      const profResponse = await apiService.get('/retailer/profile');
+      if (profResponse.data?.success && profResponse.data?.data) {
+        setCreditLimit(profResponse.data.data.creditLimit || 50000);
+        setOutstanding(profResponse.data.data.outstandingAmount || 15000);
+      }
+
+      const ledgResponse = await apiService.get('/retailer/ledger');
+      if (ledgResponse.data?.success) {
+        setLedger(ledgResponse.data.data);
+      }
+    } catch (err) {
+      console.warn('Refresh failed');
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchLedger = async () => {
-      setLoading(true);
-      try {
-        const url = retailerId
-          ? `/distributor/retailer/${retailerId}/ledger`
-          : '/retailer/ledger';
-          
-        const response = await apiService.get(url);
-        if (response.data?.success && response.data?.data) {
-          const { ledger: list, outstanding: out, creditLimit: limit, availableCredit: avail } = response.data.data;
-          setLedger(list || []);
-          setOutstanding(Number(out));
-          setCreditLimit(Number(limit));
-          setAvailableCredit(Number(avail));
-        }
-      } catch (err) {
-        console.warn('Failed to load ledger');
-      } finally {
-        setLoading(false);
-      }
-    };
+    loadData();
+  }, []);
 
-    fetchLedger();
-  }, [retailerId]);
+  const filteredLedger = ledger.filter((item) => {
+    if (activeFilter === 'ALL') return true;
+    return item.transactionType === activeFilter;
+  });
 
-  if (loading) {
+  const renderSkeletons = () => {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0ea5e9" />
+      <View style={styles.skeletonContainer}>
+        {[1, 2, 3, 4].map((i) => (
+          <View key={i} style={styles.skeletonCard}>
+            <View style={styles.skeletonHeader} />
+            <View style={styles.skeletonLine} />
+          </View>
+        ))}
       </View>
     );
-  }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Account stats panel */}
-      <View style={styles.statsCard}>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Credit Limit</Text>
-          <Text style={styles.statVal}>₹{creditLimit}</Text>
+      {/* Header Outstanding Balance calculations summary */}
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryPrimaryRow}>
+          <View>
+            <Text style={styles.summaryLabel}>{t('outstanding')}</Text>
+            <Text style={styles.summaryOutstanding}>₹{outstanding.toFixed(2)}</Text>
+          </View>
+          <View style={styles.badgeContainer}>
+            <Text style={styles.creditBadge}>Udhaar Account</Text>
+          </View>
         </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Outstanding</Text>
-          <Text style={[styles.statVal, { color: '#f87171' }]}>₹{outstanding}</Text>
-        </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Available</Text>
-          <Text style={[styles.statVal, { color: '#10b981' }]}>₹{availableCredit}</Text>
+
+        <View style={styles.summarySecondaryGrid}>
+          <View style={styles.gridItem}>
+            <Text style={styles.gridLabel}>{t('availableCredit')}</Text>
+            <Text style={styles.gridValue}>₹{availableCredit.toFixed(2)}</Text>
+          </View>
+          <View style={styles.gridItem}>
+            <Text style={styles.gridLabel}>{t('creditLimit')}</Text>
+            <Text style={styles.gridValue}>₹{creditLimit.toFixed(2)}</Text>
+          </View>
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Transaction Ledger History</Text>
+      {/* Filter Tabs */}
+      <View style={styles.filterBar}>
+        <TouchableOpacity
+          style={[styles.filterBtn, activeFilter === 'ALL' && styles.filterBtnActive]}
+          onPress={() => setActiveFilter('ALL')}
+        >
+          <Text style={[styles.filterBtnText, activeFilter === 'ALL' && styles.filterBtnTextActive]}>
+            {t('filterAll')}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.filterBtn, activeFilter === 'DEBIT' && styles.filterBtnActive]}
+          onPress={() => setActiveFilter('DEBIT')}
+        >
+          <Text style={[styles.filterBtnText, activeFilter === 'DEBIT' && styles.filterBtnTextActive]}>
+            {t('filterDebit')}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.filterBtn, activeFilter === 'CREDIT' && styles.filterBtnActive]}
+          onPress={() => setActiveFilter('CREDIT')}
+        >
+          <Text style={[styles.filterBtnText, activeFilter === 'CREDIT' && styles.filterBtnTextActive]}>
+            {t('filterCredit')}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-      <FlatList
-        data={ledger}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => {
-          const isDebit = item.transactionType === 'DEBIT';
-          return (
-            <View style={styles.ledgerCard}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.txDesc}>{item.description}</Text>
-                <Text style={[styles.txAmount, { color: isDebit ? '#f87171' : '#10b981' }]}>
-                  {isDebit ? '+' : '-'} ₹{item.orderAmount}
-                </Text>
+      {error && (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorIcon}>⚠️</Text>
+          <Text style={styles.errorTitle}>{t('errorTitle')}</Text>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => loadData()}>
+            <Text style={styles.retryBtnText}>{t('retry')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {loading && !refreshing && renderSkeletons()}
+
+      {!loading && !error && (
+        <FlatList
+          data={filteredLedger}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#1976d2']} />
+          }
+          renderItem={({ item }) => {
+            const isDebit = item.transactionType === 'DEBIT';
+            const dateStr = new Date(item.createdAt).toLocaleDateString(
+              language === 'hi' ? 'hi-IN' : 'en-US',
+              { month: 'short', day: 'numeric', year: 'numeric' }
+            );
+
+            return (
+              <View style={styles.ledgerCard}>
+                <View style={styles.ledgerLeft}>
+                  <Text style={styles.ledgerDesc}>{item.description}</Text>
+                  <Text style={styles.ledgerDate}>{dateStr}</Text>
+                  <Text style={styles.ledgerRunning}>
+                    {t('runningBalance')}: ₹{Number(item.runningBalance).toFixed(2)}
+                  </Text>
+                </View>
+                <View style={styles.ledgerRight}>
+                  <Text style={[styles.ledgerAmount, isDebit ? styles.textDebit : styles.textCredit]}>
+                    {isDebit ? '+' : '-'} ₹{Number(item.orderAmount).toFixed(2)}
+                  </Text>
+                  <Text style={[styles.typeBadge, isDebit ? styles.badgeDebit : styles.badgeCredit]}>
+                    {isDebit ? 'DEBIT' : 'CREDIT'}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.cardFooter}>
-                <Text style={styles.txDate}>
-                  {new Date(item.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </Text>
-                <Text style={styles.runningBal}>Running Bal: ₹{item.runningBalance}</Text>
-              </View>
+            );
+          }}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyIcon}>📖</Text>
+              <Text style={styles.emptyText}>
+                {language === 'hi'
+                  ? 'कोई लेनदेन रिकॉर्ड नहीं मिला।'
+                  : 'No ledger transaction records found.'}
+              </Text>
             </View>
-          );
-        }}
-        ListEmptyComponent={
-          <View style={styles.center}>
-            <Text style={styles.emptyText}>No transaction history found.</Text>
-          </View>
-        }
-      />
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -114,93 +218,241 @@ export default function LedgerScreen({ route }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#f8f9fa',
   },
-  statsCard: {
+  summaryCard: {
+    backgroundColor: '#1976d2', // Blue outstanding header background
+    padding: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    shadowColor: '#1976d2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  summaryPrimaryRow: {
     flexDirection: 'row',
-    backgroundColor: '#1e293b',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-    margin: 20,
-    padding: 16,
-  },
-  statBox: {
-    flex: 1,
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 20,
   },
-  statLabel: {
-    fontSize: 11,
-    color: '#94a3b8',
+  summaryLabel: {
+    fontSize: 12,
+    color: '#93c5fd',
     fontWeight: '700',
     textTransform: 'uppercase',
   },
-  statVal: {
-    fontSize: 16,
+  summaryOutstanding: {
+    fontSize: 30,
     fontWeight: '900',
     color: '#ffffff',
-    marginTop: 6,
+    marginTop: 4,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#e2e8f0',
-    marginLeft: 20,
-    marginBottom: 8,
+  badgeContainer: {
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
-  list: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  ledgerCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#1e293b',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  txDesc: {
-    fontSize: 13,
-    fontWeight: '700',
+  creditBadge: {
     color: '#ffffff',
-    flex: 1,
-    marginRight: 10,
-    lineHeight: 18,
-  },
-  txAmount: {
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: '800',
   },
-  cardFooter: {
+  summarySecondaryGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.15)',
+    paddingTop: 16,
   },
-  txDate: {
+  gridItem: {
+    flex: 1,
+  },
+  gridLabel: {
     fontSize: 11,
-    color: '#64748b',
-    fontWeight: '500',
-  },
-  runningBal: {
-    fontSize: 12,
-    color: '#94a3b8',
+    color: '#93c5fd',
     fontWeight: '600',
   },
-  center: {
+  gridValue: {
+    fontSize: 15,
+    color: '#ffffff',
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  filterBar: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  filterBtn: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderRadius: 6,
+    marginHorizontal: 4,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  filterBtnActive: {
+    backgroundColor: '#1976d2',
+    borderColor: '#1976d2',
+  },
+  filterBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  filterBtnTextActive: {
+    color: '#ffffff',
+    fontWeight: '800',
+  },
+  list: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  ledgerCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  ledgerLeft: {
+    flex: 1,
+    marginRight: 10,
+  },
+  ledgerDesc: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  ledgerDate: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 4,
+  },
+  ledgerRunning: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 6,
+    fontWeight: '600',
+  },
+  ledgerRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  ledgerAmount: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  textDebit: {
+    color: '#d32f2f', // debits add outstanding
+  },
+  textCredit: {
+    color: '#388e3c', // credits clear outstanding
+  },
+  typeBadge: {
+    fontSize: 9,
+    fontWeight: '800',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  badgeDebit: {
+    backgroundColor: '#ffebee',
+    color: '#d32f2f',
+  },
+  badgeCredit: {
+    backgroundColor: '#e8f5e9',
+    color: '#388e3c',
+  },
+  emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 80,
+    paddingHorizontal: 20,
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 12,
   },
   emptyText: {
-    color: '#64748b',
     fontSize: 14,
+    color: '#94a3b8',
+    textAlign: 'center',
+  },
+  errorContainer: {
+    backgroundColor: '#fef2f2',
+    borderRadius: 8,
+    margin: 20,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+  },
+  errorIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#d32f2f',
+    marginBottom: 4,
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#7f1d1d',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  retryBtn: {
+    backgroundColor: '#d32f2f',
+    borderRadius: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  retryBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  skeletonContainer: {
+    padding: 20,
+  },
+  skeletonCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    height: 80,
+    justifyContent: 'space-between',
+  },
+  skeletonHeader: {
+    height: 14,
+    backgroundColor: '#e2e8f0',
+    borderRadius: 4,
+    width: '60%',
+  },
+  skeletonLine: {
+    height: 10,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 4,
+    width: '30%',
   },
 });
