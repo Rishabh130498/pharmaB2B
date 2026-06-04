@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] (Mobile) - 2026-06-04
+
+### Added
+- feat(ui): build feature-complete admin dashboard with horizontal kpi cards
+- feat(ui): build search-filtered retailers list with initial filter route bindings
+- feat(ui): build detailed retailer dossier with kyc doc zoom, block options, and credit limits
+- feat(ui): build search-filtered admin order logs with fulfillment status pipeline
+- feat(ui): build detailed order auditor desk showing associated ledger logs
+- feat(ui): build credit registry ledgers directories with search and overdue indicators
+- feat(ui): build color-coded overdue debt tracker with send reminder mock alert
+- feat(ui): build distributor configuration profile with active status toggles
+- feat(ui): configure bottom tab dynamic badges for pending verification counts
+
+---
+
 ## [1.0.3] (Mobile) / [1.0.2] (Backend) - 2026-06-04
 
 ### Added
