@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] (Mobile) - 2026-06-04
+
+### Changed
+- **Configurable Native Rebranding**: Upgraded `update-native-name.js` to dynamically synchronize package name, directory structure, Xcode project names, build configurations, and schemes from `app.json` (the single configuration location).
+- **Project Rebranding**: Renamed native bundle IDs, target names, application namespace, and project settings from `TempApp` (`com.tempapp`) to `Capsulit` (`com.capsulit.app`).
+
 ## [1.0.4] (Mobile) - 2026-06-04
 
 ### Added
