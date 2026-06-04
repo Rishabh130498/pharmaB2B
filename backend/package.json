@@ -1,6 +1,6 @@
 {
   "name": "pharma-b2b-backend",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Backend API for Pharma B2B Platform",
   "main": "dist/server.js",
   "scripts": {

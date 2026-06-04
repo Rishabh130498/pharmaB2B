@@ -61,28 +61,30 @@ export default function OverdueScreen() {
       </View>
 
       <FlatList
-        data={overdue}
-        keyExtractor={(item) => item.orderId}
+        data={overdue || []}
+        keyExtractor={(item) => item?.orderId || Math.random().toString()}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => {
-          const daysAgo = Math.floor(
-            (Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60 * 24)
-          );
+          const daysAgo = item?.createdAt
+            ? Math.floor((Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60 * 24))
+            : 0;
+          const shortId = item?.orderId ? item.orderId.slice(-6).toUpperCase() : 'UNKNOWN';
+
           return (
             <View style={styles.card}>
               <View style={styles.row}>
-                <Text style={styles.orderId}>Order #{item.orderId.slice(-6).toUpperCase()}</Text>
+                <Text style={styles.orderId}>Order #{shortId}</Text>
                 <Text style={styles.alertBadge}>{daysAgo} Days Overdue</Text>
               </View>
 
-              <Text style={styles.retailerName}>{item.retailerName}</Text>
-              <Text style={styles.distributorName}>Wholesaler: {item.distributorName}</Text>
+              <Text style={styles.retailerName}>{item?.retailerName || 'Retailer Store'}</Text>
+              <Text style={styles.distributorName}>Wholesaler: {item?.distributorName || 'Capsulit'}</Text>
 
               <View style={styles.divider} />
 
               <View style={styles.row}>
                 <Text style={styles.amountLabel}>Outstanding Debt:</Text>
-                <Text style={styles.amountVal}>₹{item.totalAmount}</Text>
+                <Text style={styles.amountVal}>₹{item?.totalAmount ?? 0}</Text>
               </View>
             </View>
           );

@@ -82,7 +82,7 @@ export default function ProfileScreen() {
           <View style={styles.avatarContainer}>
             <Text style={styles.avatarText}>🏢</Text>
           </View>
-          <Text style={styles.businessName}>{profile.businessName || appConfig.wholesalerName}</Text>
+          <Text style={styles.businessName}>{profile?.businessName || appConfig.wholesalerName}</Text>
           <Text style={styles.subtitle}>Licensing Jurisdiction: Udaipur Division</Text>
         </View>
 
@@ -91,12 +91,12 @@ export default function ProfileScreen() {
         <View style={styles.card}>
           <View style={styles.row}>
             <Text style={styles.label}>GSTIN</Text>
-            <Text style={styles.value}>{profile.gstin || '08CCCCC3333C3Z3'}</Text>
+            <Text style={styles.value}>{profile?.gstin || '08CCCCC3333C3Z3'}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>Drug License No</Text>
-            <Text style={[styles.value, styles.statusVerified]}>{profile.drugLicenseNo || 'DL-12345-UDAIPUR'}</Text>
+            <Text style={[styles.value, styles.statusVerified]}>{profile?.drugLicenseNo || 'DL-12345-UDAIPUR'}</Text>
           </View>
         </View>
 
@@ -105,12 +105,12 @@ export default function ProfileScreen() {
         <View style={styles.card}>
           <View style={styles.row}>
             <Text style={styles.label}>Warehouse Address</Text>
-            <Text style={styles.addressText}>{profile.address || '120, Bapu Bazaar, Udaipur, Rajasthan, 313001'}</Text>
+            <Text style={styles.addressText}>{profile?.address || '120, Bapu Bazaar, Udaipur, Rajasthan, 313001'}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>Pincodes Covered</Text>
-            <Text style={styles.value}>{(profile.pincodeCoverage || []).join(', ')}</Text>
+            <Text style={styles.value}>{(profile?.pincodeCoverage || []).join(', ')}</Text>
           </View>
         </View>
 

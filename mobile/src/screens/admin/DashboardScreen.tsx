@@ -62,9 +62,9 @@ export default function DashboardScreen({ navigation }: any) {
             <Text style={styles.kpiLabel}>Total Retailers</Text>
           </View>
 
-          <View style={[styles.kpiCard, kpi?.pendingVerifications > 0 && styles.alertCard]}>
+          <View style={[styles.kpiCard, (kpi?.pendingVerifications || 0) > 0 && styles.alertCard]}>
             <Text style={styles.kpiEmoji}>📋</Text>
-            <Text style={[styles.kpiVal, kpi?.pendingVerifications > 0 && { color: '#fbbf24' }]}>
+            <Text style={[styles.kpiVal, (kpi?.pendingVerifications || 0) > 0 && { color: '#fbbf24' }]}>
               {kpi?.pendingVerifications || 0}
             </Text>
             <Text style={styles.kpiLabel}>Pending KYC</Text>

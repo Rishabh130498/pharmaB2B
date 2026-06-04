@@ -9,7 +9,7 @@ import { logger } from '../utils/logger';
 // Toggle mock mode here
 const USE_MOCK = true;
 
-const baseURL = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+const baseURL = Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
 
 const client = axios.create({
   baseURL,

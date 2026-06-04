@@ -43,7 +43,7 @@ export default function HomeScreen({ navigation }: any) {
     try {
       const response = await apiService.get('/retailer/catalog');
       if (response.data?.success) {
-        const data = response.data.data;
+        const data = response.data.data || [];
         setProducts(data);
         // Simulate "Order Again" (last 5 products)
         setRecentProducts(data.slice(0, 5));
@@ -63,7 +63,7 @@ export default function HomeScreen({ navigation }: any) {
     try {
       const response = await apiService.get('/retailer/catalog');
       if (response.data?.success) {
-        setProducts(response.data.data);
+        setProducts(response.data.data || []);
       }
     } catch (err) {
       console.warn('Refresh failed');
@@ -80,21 +80,21 @@ export default function HomeScreen({ navigation }: any) {
     addToCart(product);
   };
 
-  const filtered = products.filter((p) => {
+  const filtered = (products || []).filter((p) => {
     const matchesSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      (p.salt && p.salt.toLowerCase().includes(search.toLowerCase())) ||
-      (p.company && p.company.toLowerCase().includes(search.toLowerCase()));
+      (p?.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (p?.salt && p.salt.toLowerCase().includes(search.toLowerCase())) ||
+      (p?.company && p.company.toLowerCase().includes(search.toLowerCase()));
 
     const matchesCategory = selectedCategory
-      ? p.schedule?.toLowerCase() === selectedCategory.toLowerCase() ||
-        (selectedCategory === 'OTC Care' && p.schedule === 'OTC')
+      ? p?.schedule?.toLowerCase() === selectedCategory.toLowerCase() ||
+        (selectedCategory === 'OTC Care' && p?.schedule === 'OTC')
       : true;
 
     return matchesSearch && matchesCategory;
   });
 
-  const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const cartCount = (items || []).reduce((sum, item) => sum + (item?.quantity || 0), 0);
 
   // Render Skeleton rows
   const renderSkeletons = () => {
@@ -209,17 +209,17 @@ export default function HomeScreen({ navigation }: any) {
                 >
                   {recentProducts.map((p) => (
                     <TouchableOpacity
-                      key={p.id}
+                      key={p?.id || Math.random().toString()}
                       style={styles.recentCard}
                       onPress={() => navigation.navigate('ProductDetail', { product: p })}
                     >
                       <Text style={styles.recentName} numberOfLines={1}>
-                        {p.name}
+                        {p?.name || 'Product'}
                       </Text>
                       <Text style={styles.recentCompany} numberOfLines={1}>
-                        {p.company}
+                        {p?.company || 'Manufacturer'}
                       </Text>
-                      <Text style={styles.recentPrice}>₹{p.distributorPrice}</Text>
+                      <Text style={styles.recentPrice}>₹{p?.distributorPrice ?? 0}</Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
@@ -236,42 +236,42 @@ export default function HomeScreen({ navigation }: any) {
               <View style={styles.productsList}>
                 {filtered.map((item) => (
                   <TouchableOpacity
-                    key={item.id}
+                    key={item?.id || Math.random().toString()}
                     style={styles.productCard}
                     onPress={() => navigation.navigate('ProductDetail', { product: item })}
                   >
                     <View style={styles.cardDetails}>
-                      <Text style={styles.prodName}>{item.name}</Text>
+                      <Text style={styles.prodName}>{item?.name || 'Product'}</Text>
                       <Text style={styles.prodSalt} numberOfLines={1}>
-                        {item.salt || 'No Salt Composition'}
+                        {item?.salt || 'No Salt Composition'}
                       </Text>
                       <Text style={styles.prodCompany}>
-                        {item.company} • {item.packSize}
+                        {item?.company || 'Manufacturer'} • {item?.packSize || '10s'}
                       </Text>
                       <View style={styles.badgeRow}>
-                        {item.schedule && (
+                        {item?.schedule && (
                           <Text style={styles.scheduleBadge}>{item.schedule}</Text>
                         )}
                         <Text
                           style={[
                             styles.stockBadge,
-                            item.stockStatus ? styles.inStock : styles.outStock,
+                            item?.stockStatus ? styles.inStock : styles.outStock,
                           ]}
                         >
-                          {item.stockStatus ? t('inStock') : t('outOfStock')}
+                          {item?.stockStatus ? t('inStock') : t('outOfStock')}
                         </Text>
                       </View>
                     </View>
                     <View style={styles.cardPricing}>
-                      <Text style={styles.mrp}>MRP ₹{item.mrp}</Text>
-                      <Text style={styles.price}>₹{item.distributorPrice}</Text>
+                      <Text style={styles.mrp}>MRP ₹{item?.mrp ?? 0}</Text>
+                      <Text style={styles.price}>₹{item?.distributorPrice ?? 0}</Text>
                       <TouchableOpacity
                         style={[
                           styles.addBtn,
-                          !item.stockStatus && styles.disabledAddBtn,
+                          !item?.stockStatus && styles.disabledAddBtn,
                         ]}
                         onPress={() => handleAddToCart(item)}
-                        disabled={!item.stockStatus}
+                        disabled={!item?.stockStatus}
                       >
                         <Text style={styles.addBtnText}>+ {t('addToCart')}</Text>
                       </TouchableOpacity>

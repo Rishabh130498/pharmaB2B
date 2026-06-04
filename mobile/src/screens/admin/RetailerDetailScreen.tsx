@@ -116,34 +116,34 @@ export default function RetailerDetailScreen({ route, navigation }: any) {
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Card Metadata */}
         <View style={styles.card}>
-          <Text style={styles.storeName}>{retailer.storeName}</Text>
-          <Text style={styles.proprietor}>Proprietor: {retailer.proprietorName}</Text>
-          <Text style={styles.mobile}>Mobile: +91 {retailer.mobile || retailer.user?.mobile}</Text>
+          <Text style={styles.storeName}>{retailer?.storeName || 'N/A'}</Text>
+          <Text style={styles.proprietor}>Proprietor: {retailer?.proprietorName || 'N/A'}</Text>
+          <Text style={styles.mobile}>Mobile: +91 {retailer?.mobile || retailer?.user?.mobile || 'N/A'}</Text>
 
           <View style={styles.divider} />
 
           <View style={styles.section}>
             <Text style={styles.secLabel}>GSTIN REGISTERED</Text>
-            <Text style={styles.secVal}>{retailer.gstin}</Text>
+            <Text style={styles.secVal}>{retailer?.gstin || 'N/A'}</Text>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.secLabel}>DRUG LICENSE RECORD Link</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Presigned URL', retailer.drugLicenseUrl || 'No URL stored.')}>
-              <Text style={styles.linkText}>{retailer.drugLicenseUrl ? 'View Uploaded Document' : 'No document uploaded'}</Text>
+            <TouchableOpacity onPress={() => Alert.alert('Presigned URL', retailer?.drugLicenseUrl || 'No URL stored.')}>
+              <Text style={styles.linkText}>{retailer?.drugLicenseUrl ? 'View Uploaded Document' : 'No document uploaded'}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.secLabel}>ACCOUNT STATUS</Text>
-            <Text style={[styles.secVal, { color: retailer.accountStatus === 'VERIFIED' ? '#34d399' : '#fbbf24' }]}>
-              {retailer.accountStatus}
+            <Text style={[styles.secVal, { color: retailer?.accountStatus === 'VERIFIED' ? '#34d399' : '#fbbf24' }]}>
+              {retailer?.accountStatus || 'PENDING'}
             </Text>
           </View>
         </View>
 
         {/* KYC Verification Actions */}
-        {retailer.accountStatus === 'PENDING' && (
+        {retailer?.accountStatus === 'PENDING' && (
           <View style={styles.actionCard}>
             <Text style={styles.actionTitle}>Review KYC Action Required</Text>
             {actioning ? (

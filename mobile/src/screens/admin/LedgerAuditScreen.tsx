@@ -44,33 +44,33 @@ export default function LedgerAuditScreen({ navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={retailers}
-          keyExtractor={(item) => item.id}
+          data={retailers || []}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.card}
-              onPress={() => navigation.navigate('Ledger', { retailerId: item.id })}
+              onPress={() => navigation.navigate('Ledger', { retailerId: item?.id })}
             >
               <View style={styles.cardHeader}>
-                <Text style={styles.storeName}>{item.storeName}</Text>
+                <Text style={styles.storeName}>{item?.storeName || 'N/A'}</Text>
                 <Text style={styles.arrow}>→</Text>
               </View>
-              <Text style={styles.proprietor}>{item.proprietorName} • {item.mobile}</Text>
+              <Text style={styles.proprietor}>{item?.proprietorName || 'N/A'} • {item?.mobile || 'N/A'}</Text>
               
               <View style={styles.metrics}>
                 <View style={styles.metricItem}>
                   <Text style={styles.metricLabel}>Total Limit</Text>
-                  <Text style={styles.metricVal}>₹{item.creditLimit}</Text>
+                  <Text style={styles.metricVal}>₹{item?.creditLimit ?? 0}</Text>
                 </View>
                 <View style={styles.metricItem}>
                   <Text style={styles.metricLabel}>Outstanding</Text>
-                  <Text style={[styles.metricVal, { color: '#f87171' }]}>₹{item.outstandingAmount || 0}</Text>
+                  <Text style={[styles.metricVal, { color: '#f87171' }]}>₹{item?.outstandingAmount || 0}</Text>
                 </View>
                 <View style={styles.metricItem}>
                   <Text style={styles.metricLabel}>Available</Text>
                   <Text style={[styles.metricVal, { color: '#10b981' }]}>
-                    ₹{item.creditLimit - (item.outstandingAmount || 0)}
+                    ₹{(item?.creditLimit || 0) - (item?.outstandingAmount || 0)}
                   </Text>
                 </View>
               </View>

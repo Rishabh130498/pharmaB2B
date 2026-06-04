@@ -51,39 +51,40 @@ export default function AdminOrdersScreen({ navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={orders}
-          keyExtractor={(item) => item.orderId}
+          data={orders || []}
+          keyExtractor={(item) => item?.orderId || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => {
-            const statusStyle = getStatusColor(item.status);
-            const shortId = item.orderId.slice(-6).toUpperCase();
+            const statusStyle = getStatusColor(item?.status);
+            const shortId = item?.orderId ? item.orderId.slice(-6).toUpperCase() : 'UNKNOWN';
+            const dateStr = item?.createdAt
+              ? new Date(item.createdAt).toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                })
+              : 'N/A';
 
             return (
               <TouchableOpacity
                 style={styles.orderCard}
-                onPress={() => navigation.navigate('OrderDetail', { orderId: item.orderId })}
+                onPress={() => navigation.navigate('OrderDetail', { orderId: item?.orderId })}
               >
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderNumber}>Order #{shortId}</Text>
-                  <Text style={styles.orderDate}>
-                    {new Date(item.createdAt).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                    })}
-                  </Text>
+                  <Text style={styles.orderDate}>{dateStr}</Text>
                 </View>
 
                 <View style={styles.cardBody}>
-                  <Text style={styles.retailerName}>{item.retailerName || 'Retailer Store'}</Text>
-                  <Text style={styles.distributorName}>Wholesaler: {item.distributorName || 'Capsulit'}</Text>
-                  <Text style={styles.totalVal}>₹{item.totalAmount}</Text>
+                  <Text style={styles.retailerName}>{item?.retailerName || 'Retailer Store'}</Text>
+                  <Text style={styles.distributorName}>Wholesaler: {item?.distributorName || 'Capsulit'}</Text>
+                  <Text style={styles.totalVal}>₹{item?.totalAmount ?? 0}</Text>
                 </View>
 
                 <View style={styles.badgeRow}>
                   <View style={[styles.badge, { backgroundColor: statusStyle.bg }]}>
-                    <Text style={[styles.badgeText, { color: statusStyle.txt }]}>{item.status}</Text>
+                    <Text style={[styles.badgeText, { color: statusStyle.txt }]}>{item?.status || 'UNKNOWN'}</Text>
                   </View>
-                  <Text style={styles.payText}>• Payment: {item.paymentStatus} ({item.paymentMethod})</Text>
+                  <Text style={styles.payText}>• Payment: {item?.paymentStatus || 'PENDING'} ({item?.paymentMethod || 'COD'})</Text>
                 </View>
               </TouchableOpacity>
             );

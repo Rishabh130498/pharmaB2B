@@ -19,25 +19,31 @@ export default function CartScreen({ navigation }: any) {
   const { items, removeFromCart, clearCart, updateQuantity } = useCartStore();
 
   const handleRemove = (item: any) => {
-    updateQuantity(item.id, item.quantity - 1);
+    if (item?.id) {
+      updateQuantity(item.id, (item.quantity || 1) - 1);
+    }
   };
 
   const handleAdd = (item: any) => {
-    updateQuantity(item.id, item.quantity + 1);
+    if (item?.id) {
+      updateQuantity(item.id, (item.quantity || 0) + 1);
+    }
   };
 
   const handleFullDelete = (productId: string) => {
-    removeFromCart(productId);
+    if (productId) {
+      removeFromCart(productId);
+    }
   };
 
-  const subtotal = items.reduce((sum, item) => sum + Number(item.distributorPrice) * item.quantity, 0);
+  const subtotal = (items || []).reduce((sum, item) => sum + Number(item?.distributorPrice || 0) * (item?.quantity || 0), 0);
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>{t('cart')}</Text>
-        {items.length > 0 && (
+        {(items || []).length > 0 && (
           <TouchableOpacity onPress={clearCart}>
             <Text style={styles.clearText}>
               {language === 'hi' ? 'कार्ट खाली करें' : 'Clear All'}
@@ -46,7 +52,7 @@ export default function CartScreen({ navigation }: any) {
         )}
       </View>
 
-      {items.length === 0 ? (
+      {(items || []).length === 0 ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>🛒</Text>
           <Text style={styles.emptyText}>{t('emptyCart')}</Text>
@@ -60,19 +66,19 @@ export default function CartScreen({ navigation }: any) {
       ) : (
         <View style={{ flex: 1 }}>
           <FlatList
-            data={items}
-            keyExtractor={(item) => item.id}
+            data={items || []}
+            keyExtractor={(item) => item?.id || Math.random().toString()}
             contentContainerStyle={styles.list}
             renderItem={({ item }) => {
-              const itemTotal = (Number(item.distributorPrice) * item.quantity).toFixed(2);
+              const itemTotal = (Number(item?.distributorPrice || 0) * (item?.quantity || 0)).toFixed(2);
               return (
                 <View style={styles.card}>
                   <View style={styles.cardInfo}>
-                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.name}>{item?.name || 'Product'}</Text>
                     <Text style={styles.details}>
-                      {item.company || 'Unknown'} • {item.packSize || '10 Unit'}
+                      {item?.company || 'Unknown'} • {item?.packSize || '10 Unit'}
                     </Text>
-                    <Text style={styles.price}>₹{item.distributorPrice} / Unit</Text>
+                    <Text style={styles.price}>₹{item?.distributorPrice ?? 0} / Unit</Text>
                   </View>
 
                   <View style={styles.cardActions}>
@@ -80,13 +86,13 @@ export default function CartScreen({ navigation }: any) {
                       <TouchableOpacity style={styles.qtyBtn} onPress={() => handleRemove(item)}>
                         <Text style={styles.qtyBtnText}>-</Text>
                       </TouchableOpacity>
-                      <Text style={styles.qtyVal}>{item.quantity}</Text>
+                      <Text style={styles.qtyVal}>{item?.quantity || 0}</Text>
                       <TouchableOpacity style={styles.qtyBtn} onPress={() => handleAdd(item)}>
                         <Text style={styles.qtyBtnText}>+</Text>
                       </TouchableOpacity>
                     </View>
                     <Text style={styles.itemTotal}>₹{itemTotal}</Text>
-                    <TouchableOpacity style={styles.deleteBtn} onPress={() => handleFullDelete(item.id)}>
+                    <TouchableOpacity style={styles.deleteBtn} onPress={() => handleFullDelete(item?.id)}>
                       <Text style={styles.deleteText}>
                         {language === 'hi' ? 'हटाएं' : 'Remove'}
                       </Text>

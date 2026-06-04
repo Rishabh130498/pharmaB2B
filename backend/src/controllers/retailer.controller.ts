@@ -4,7 +4,7 @@ import { prisma } from '../config/database';
 import { redis } from '../config/redis';
 import { verifyGstin } from '../services/gst.service';
 import { AuthenticatedRequest } from '../middleware/auth';
-import { AccountStatus } from '@prisma/client';
+import { AccountStatus, Prisma } from '@prisma/client';
 
 // Signup validation schema
 const signupBodySchema = z.object({
@@ -158,6 +158,12 @@ export async function getProfile(req: AuthenticatedRequest, res: Response, next:
             isBlocked: true,
           },
         },
+        creditLedgers: {
+          select: {
+            orderAmount: true,
+            transactionType: true,
+          },
+        },
       },
     });
 
@@ -170,6 +176,18 @@ export async function getProfile(req: AuthenticatedRequest, res: Response, next:
         },
       });
     }
+
+    let outstanding = new Prisma.Decimal('0.00');
+    if (retailer.creditLedgers) {
+      for (const entry of retailer.creditLedgers) {
+        if (entry.transactionType === 'DEBIT') {
+          outstanding = outstanding.add(entry.orderAmount);
+        } else {
+          outstanding = outstanding.sub(entry.orderAmount);
+        }
+      }
+    }
+    const outstandingVal = outstanding.lessThan(0) ? 0 : outstanding.toNumber();
 
     return res.status(200).json({
       success: true,
@@ -184,6 +202,7 @@ export async function getProfile(req: AuthenticatedRequest, res: Response, next:
         drugLicenseUrl: retailer.drugLicenseUrl,
         accountStatus: retailer.accountStatus,
         creditLimit: retailer.creditLimit,
+        outstandingAmount: outstandingVal,
       },
     });
   } catch (error) {
@@ -215,18 +234,10 @@ export async function getCatalog(req: AuthenticatedRequest, res: Response, next:
       });
     }
 
-    // Explicit block on PENDING status requested by specification
-    if (retailer.accountStatus === AccountStatus.PENDING) {
-      return res.status(403).json({
-        success: false,
-        error: {
-          code: 'ACCOUNT_PENDING',
-          message: 'Account pending verification',
-        },
-      });
-    }
-
-    if (retailer.accountStatus !== AccountStatus.VERIFIED) {
+    if (
+      retailer.accountStatus !== AccountStatus.VERIFIED &&
+      retailer.accountStatus !== AccountStatus.PENDING
+    ) {
       return res.status(403).json({
         success: false,
         error: {
@@ -275,6 +286,7 @@ export async function getCatalog(req: AuthenticatedRequest, res: Response, next:
     const products = await prisma.product.findMany({
       where: whereClause,
       select: {
+        id: true,
         name: true,
         salt: true,
         company: true,
@@ -293,6 +305,44 @@ export async function getCatalog(req: AuthenticatedRequest, res: Response, next:
     return res.status(200).json({
       success: true,
       data: products,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get own retailer credit ledger logs
+ */
+export async function getLedger(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'User not authenticated' },
+      });
+    }
+
+    const retailer = await prisma.retailer.findUnique({
+      where: { userId: user.id },
+    });
+
+    if (!retailer) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'PROFILE_NOT_FOUND', message: 'Retailer profile not found' },
+      });
+    }
+
+    const ledgers = await prisma.creditLedger.findMany({
+      where: { retailerId: retailer.id },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: ledgers,
     });
   } catch (error) {
     next(error);

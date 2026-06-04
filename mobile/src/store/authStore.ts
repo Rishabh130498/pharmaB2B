@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Platform } from 'react-native';
 import { storageService } from '../utils/storage';
 
 export interface User {
@@ -79,7 +80,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // We will perform the API call and if successful update store & MMKV
       // In Mock Mode, we just simulate refreshing tokens
       // We check if we are in Mock Mode by checking environment configuration
-      const response = await fetch('http://localhost:3000/auth/refresh', {
+      const refreshUrl = Platform.OS === 'android' ? 'http://10.0.2.2:5000/auth/refresh' : 'http://localhost:5000/auth/refresh';
+      const response = await fetch(refreshUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: currentRefreshToken }),

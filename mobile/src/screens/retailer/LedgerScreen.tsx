@@ -13,9 +13,10 @@ import { apiService } from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from '../../utils/translations';
 
-export default function LedgerScreen() {
+export default function LedgerScreen({ route }: any) {
   const { language } = useAuthStore();
   const t = useTranslation(language);
+  const { retailerId } = route?.params || {};
 
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'DEBIT' | 'CREDIT'>('ALL');
   const [ledger, setLedger] = useState<any[]>([]);
@@ -34,16 +35,22 @@ export default function LedgerScreen() {
     setError(null);
     try {
       // Fetch credit limits profile
-      const profResponse = await apiService.get('/retailer/profile');
+      const profileUrl = retailerId ? `/admin/retailer/${retailerId}` : '/retailer/profile';
+      const profResponse = await apiService.get(profileUrl);
       if (profResponse.data?.success && profResponse.data?.data) {
-        setCreditLimit(profResponse.data.data.creditLimit || 50000);
-        setOutstanding(profResponse.data.data.outstandingAmount || 15000);
+        const pLimit = profResponse.data.data.creditLimit;
+        const limitVal = typeof pLimit === 'object' && pLimit !== null ? (pLimit?.creditLimit ?? 50000) : (pLimit ?? 50000);
+        setCreditLimit(Number(limitVal));
+        setOutstanding(profResponse.data.data.outstandingAmount ?? 0);
       }
 
       // Fetch ledger history entries
-      const ledgResponse = await apiService.get('/retailer/ledger');
+      const ledgerUrl = retailerId ? `/admin/retailer/${retailerId}/ledger` : '/retailer/ledger';
+      const ledgResponse = await apiService.get(ledgerUrl);
       if (ledgResponse.data?.success) {
-        setLedger(ledgResponse.data.data);
+        const data = ledgResponse.data.data;
+        const ledgerArray = Array.isArray(data) ? data : (data?.ledger || []);
+        setLedger(ledgerArray);
       } else {
         setError(ledgResponse.data?.error?.message || 'Failed to load ledger records.');
       }
@@ -58,15 +65,21 @@ export default function LedgerScreen() {
     setRefreshing(true);
     setError(null);
     try {
-      const profResponse = await apiService.get('/retailer/profile');
+      const profileUrl = retailerId ? `/admin/retailer/${retailerId}` : '/retailer/profile';
+      const profResponse = await apiService.get(profileUrl);
       if (profResponse.data?.success && profResponse.data?.data) {
-        setCreditLimit(profResponse.data.data.creditLimit || 50000);
-        setOutstanding(profResponse.data.data.outstandingAmount || 15000);
+        const pLimit = profResponse.data.data.creditLimit;
+        const limitVal = typeof pLimit === 'object' && pLimit !== null ? (pLimit?.creditLimit ?? 50000) : (pLimit ?? 50000);
+        setCreditLimit(Number(limitVal));
+        setOutstanding(profResponse.data.data.outstandingAmount ?? 0);
       }
 
-      const ledgResponse = await apiService.get('/retailer/ledger');
+      const ledgerUrl = retailerId ? `/admin/retailer/${retailerId}/ledger` : '/retailer/ledger';
+      const ledgResponse = await apiService.get(ledgerUrl);
       if (ledgResponse.data?.success) {
-        setLedger(ledgResponse.data.data);
+        const data = ledgResponse.data.data;
+        const ledgerArray = Array.isArray(data) ? data : (data?.ledger || []);
+        setLedger(ledgerArray);
       }
     } catch (err) {
       console.warn('Refresh failed');
@@ -77,11 +90,11 @@ export default function LedgerScreen() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [retailerId]);
 
-  const filteredLedger = ledger.filter((item) => {
+  const filteredLedger = (ledger || []).filter((item) => {
     if (activeFilter === 'ALL') return true;
-    return item.transactionType === activeFilter;
+    return item?.transactionType === activeFilter;
   });
 
   const renderSkeletons = () => {
@@ -167,33 +180,33 @@ export default function LedgerScreen() {
       {!loading && !error && (
         <FlatList
           data={filteredLedger}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#1976d2']} />
           }
           renderItem={({ item }) => {
-            const isDebit = item.transactionType === 'DEBIT';
-            const dateStr = new Date(item.createdAt).toLocaleDateString(
+            const isDebit = item?.transactionType === 'DEBIT';
+            const dateStr = item?.createdAt ? new Date(item.createdAt).toLocaleDateString(
               language === 'hi' ? 'hi-IN' : 'en-US',
               { month: 'short', day: 'numeric', year: 'numeric' }
-            );
+            ) : 'N/A';
 
             return (
               <View style={styles.ledgerCard}>
                 <View style={styles.ledgerLeft}>
-                  <Text style={styles.ledgerDesc}>{item.description}</Text>
+                  <Text style={styles.ledgerDesc}>{item?.description || 'Transaction'}</Text>
                   <Text style={styles.ledgerDate}>{dateStr}</Text>
                   <Text style={styles.ledgerRunning}>
-                    {t('runningBalance')}: ₹{Number(item.runningBalance).toFixed(2)}
+                    {t('runningBalance')}: ₹{Number(item?.runningBalance || 0).toFixed(2)}
                   </Text>
                 </View>
                 <View style={styles.ledgerRight}>
                   <Text style={[styles.ledgerAmount, isDebit ? styles.textDebit : styles.textCredit]}>
-                    {isDebit ? '+' : '-'} ₹{Number(item.orderAmount).toFixed(2)}
+                    {isDebit ? '+' : '-'} ₹{Number(item?.orderAmount || 0).toFixed(2)}
                   </Text>
                   <Text style={[styles.typeBadge, isDebit ? styles.badgeDebit : styles.badgeCredit]}>
-                    {isDebit ? 'DEBIT' : 'CREDIT'}
+                    {item?.transactionType || 'DEBIT'}
                   </Text>
                 </View>
               </View>

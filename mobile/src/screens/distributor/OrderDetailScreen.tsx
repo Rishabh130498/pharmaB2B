@@ -48,7 +48,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   const updateStatus = async (nextStatus: string) => {
     setUpdating(true);
     try {
-      const response = await apiService.post(`/distributor/order/${order.id}/status`, { status: nextStatus });
+      const response = await apiService.post(`/distributor/order/${order?.id}/status`, { status: nextStatus });
       if (response.data?.success) {
         setOrder(response.data.data || { ...order, status: nextStatus });
         Alert.alert('Status Updated 🎉', `Order status changed to ${nextStatus}.`);
@@ -75,9 +75,9 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             setUpdating(true);
             try {
               const response = await apiService.post('/distributor/payment', {
-                orderId: order.id,
-                amount: order.totalAmount,
-                method: order.paymentMethod === 'COD' ? 'CASH' : 'BANK_TRANSFER'
+                orderId: order?.id,
+                amount: order?.totalAmount,
+                method: order?.paymentMethod === 'COD' ? 'CASH' : 'BANK_TRANSFER'
               });
               if (response.data?.success) {
                 setOrder({ ...order, paymentStatus: 'PAID' });
@@ -117,13 +117,13 @@ export default function OrderDetailScreen({ route, navigation }: any) {
 
   // Stepper highlights
   const statuses = ['PLACED', 'ACCEPTED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
-  const currentIndex = statuses.indexOf(order.status);
+  const currentIndex = statuses.indexOf(order?.status || 'PLACED');
 
   const getNextStatus = () => {
-    if (order.status === 'PLACED') return 'ACCEPTED';
-    if (order.status === 'ACCEPTED') return 'PACKED';
-    if (order.status === 'PACKED') return 'OUT_FOR_DELIVERY';
-    if (order.status === 'OUT_FOR_DELIVERY') return 'DELIVERED';
+    if (order?.status === 'PLACED') return 'ACCEPTED';
+    if (order?.status === 'ACCEPTED') return 'PACKED';
+    if (order?.status === 'PACKED') return 'OUT_FOR_DELIVERY';
+    if (order?.status === 'OUT_FOR_DELIVERY') return 'DELIVERED';
     return null;
   };
 
@@ -134,12 +134,12 @@ export default function OrderDetailScreen({ route, navigation }: any) {
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Order Info Card */}
         <View style={styles.card}>
-          <Text style={styles.orderIdText}>Order ID: #{order.id.slice(-6).toUpperCase()}</Text>
-          <Text style={styles.metaText}>Placed on: {new Date(order.createdAt).toLocaleDateString()}</Text>
+          <Text style={styles.orderIdText}>Order ID: #{order?.id ? order.id.slice(-6).toUpperCase() : 'UNKNOWN'}</Text>
+          <Text style={styles.metaText}>Placed on: {order?.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'N/A'}</Text>
           <View style={styles.divider} />
           
           <Text style={styles.sectionHeader}>Retailer Details</Text>
-          <Text style={styles.retailerName}>{order.retailerName || 'Retailer Shop'}</Text>
+          <Text style={styles.retailerName}>{order?.retailerName || 'Retailer Shop'}</Text>
           <Text style={styles.retailerAddress}>101, Shastri Circle, Sector 6, Udaipur, Rajasthan - 313001</Text>
         </View>
 
@@ -175,42 +175,42 @@ export default function OrderDetailScreen({ route, navigation }: any) {
         </View>
 
         {/* Invoice Generator Status */}
-        {order.status === 'DELIVERED' && (
+        {order?.status === 'DELIVERED' && (
           <View style={styles.invoiceBox}>
             <Text style={styles.invoiceText}>📄 Invoice compiled and uploaded to cloud S3 bucket</Text>
-            <Text style={styles.invoiceUrlText}>Invoice Link: capsulit-invoices.s3.amazonaws.com/inv_{order.id}.pdf</Text>
+            <Text style={styles.invoiceUrlText}>Invoice Link: capsulit-invoices.s3.amazonaws.com/inv_{order?.id || 'unknown'}.pdf</Text>
           </View>
         )}
 
         {/* Items List */}
         <View style={styles.card}>
           <Text style={styles.sectionHeader}>Order Items</Text>
-          {(order.items || []).map((item: any) => (
-            <View key={item.id} style={styles.itemRow}>
+          {(order?.items || []).map((item: any) => (
+            <View key={item?.id || Math.random().toString()} style={styles.itemRow}>
               <View style={{ flex: 2 }}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemPrice}>₹{item.unitPrice} per unit</Text>
+                <Text style={styles.itemName}>{item?.name || 'Item'}</Text>
+                <Text style={styles.itemPrice}>₹{item?.unitPrice ?? 0} per unit</Text>
               </View>
-              <Text style={styles.itemQty}>x{item.quantity}</Text>
-              <Text style={styles.itemTotal}>₹{item.total || (item.quantity * item.unitPrice)}</Text>
+              <Text style={styles.itemQty}>x{item?.quantity || 0}</Text>
+              <Text style={styles.itemTotal}>₹{item?.total || ((item?.quantity || 0) * (item?.unitPrice || 0))}</Text>
             </View>
           ))}
           <View style={styles.divider} />
           
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total Value</Text>
-            <Text style={styles.totalVal}>₹{order.totalAmount}</Text>
+            <Text style={styles.totalVal}>₹{order?.totalAmount ?? 0}</Text>
           </View>
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Payment Method</Text>
-            <Text style={styles.paymentMethodVal}>{order.paymentMethod}</Text>
+            <Text style={styles.paymentMethodVal}>{order?.paymentMethod || 'COD'}</Text>
           </View>
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Payment Status</Text>
-            <Text style={[styles.paymentStatusVal, order.paymentStatus === 'PAID' ? styles.paidText : styles.unpaidText]}>
-              {order.paymentStatus}
+            <Text style={[styles.paymentStatusVal, order?.paymentStatus === 'PAID' ? styles.paidText : styles.unpaidText]}>
+              {order?.paymentStatus || 'PENDING'}
             </Text>
           </View>
         </View>
@@ -231,7 +231,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             </TouchableOpacity>
           )}
 
-          {order.paymentStatus !== 'PAID' && (order.paymentMethod === 'COD' || order.paymentMethod === 'BANK_TRANSFER') && (
+          {order?.paymentStatus !== 'PAID' && (order?.paymentMethod === 'COD' || order?.paymentMethod === 'BANK_TRANSFER') && (
             <TouchableOpacity 
               style={styles.payBtn}
               onPress={handleMarkAsPaid}

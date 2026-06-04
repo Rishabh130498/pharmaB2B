@@ -120,6 +120,7 @@ export async function getRetailer(req: AuthenticatedRequest, res: Response, next
       include: {
         user: { select: { id: true, mobile: true, isActive: true } },
         creditLimit: true,
+        creditLedgers: { select: { orderAmount: true, transactionType: true } },
         orders: {
           take: 10,
           orderBy: { createdAt: 'desc' },
@@ -141,9 +142,24 @@ export async function getRetailer(req: AuthenticatedRequest, res: Response, next
       });
     }
 
+    let outstanding = new Prisma.Decimal('0.00');
+    if (retailer.creditLedgers) {
+      for (const entry of retailer.creditLedgers) {
+        if (entry.transactionType === 'DEBIT') {
+          outstanding = outstanding.add(entry.orderAmount);
+        } else {
+          outstanding = outstanding.sub(entry.orderAmount);
+        }
+      }
+    }
+    const outstandingVal = outstanding.lessThan(0) ? 0 : outstanding.toNumber();
+
     return res.status(200).json({
       success: true,
-      data: retailer,
+      data: {
+        ...retailer,
+        outstandingAmount: outstandingVal,
+      },
     });
   } catch (error) {
     next(error);
@@ -656,6 +672,63 @@ export async function creditOverride(req: AuthenticatedRequest, res: Response, n
       success: true,
       message: 'Retailer credit limit overridden successfully by admin.',
       data: limit,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get retailer credit ledger and outstanding calculations (Admin)
+ */
+export async function getRetailerLedger(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const retailerId = req.params.id;
+
+    // Verify retailer exists
+    const retailer = await prisma.retailer.findUnique({
+      where: { id: retailerId },
+    });
+
+    if (!retailer) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'RETAILER_NOT_FOUND', message: 'Retailer not found' },
+      });
+    }
+
+    // Fetch ledgers
+    const ledgers = await prisma.creditLedger.findMany({
+      where: { retailerId },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Calculate outstanding (DEBITS minus CREDITS)
+    let outstanding = new Prisma.Decimal('0.00');
+    for (const entry of ledgers) {
+      if (entry.transactionType === 'DEBIT') {
+        outstanding = outstanding.add(entry.orderAmount);
+      } else {
+        outstanding = outstanding.sub(entry.orderAmount);
+      }
+    }
+
+    // Fetch credit limit parameters
+    const limitRecord = await prisma.retailerCreditLimit.findUnique({
+      where: { retailerId },
+    });
+
+    const creditLimit = limitRecord ? limitRecord.creditLimit : new Prisma.Decimal('0.00');
+    const availableCredit = creditLimit.sub(outstanding);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ledger: ledgers,
+        outstanding: outstanding.toNumber(),
+        creditLimit: creditLimit.toNumber(),
+        availableCredit: availableCredit.toNumber(),
+      },
     });
   } catch (error) {
     next(error);

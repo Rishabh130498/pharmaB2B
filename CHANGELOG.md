@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] (Mobile) / [1.0.2] (Backend) - 2026-06-04
+
+### Added
+- **Audited Ledger Redirection:** Enabled the Retailer Ledger screen to dynamically render the audited retailer's credit ledger log when accessed by an Administrator using administrative endpoints.
+- **Backend Ledger Endpoints:** Exposed `/retailer/ledger` for retailers, `/admin/retailer/:id/ledger` for administrators, and updated profile details to compute outstanding credit amounts on the fly.
+
+### Fixed
+- **Mobile Screen Crash Safeguards:** Audited and updated all 24 screen files across Admin, Retailer, and Distributor roles to use robust optional chaining (`?.`), nullish coalescing (`??`), and safe default fallbacks to prevent `Cannot read property 'X' of undefined` errors.
+- **Credit Limit Data Type Mismatches:** Protected screens and calculations against nested creditLimit structures and invalid/NaN arithmetic results.
+
+---
+
+## [1.0.2] (Mobile) / [1.0.1] (Backend) - 2026-06-04
+
+### Fixed
+- **Mobile Connection Ports:** Updated local dev API server port from `3000` to `5000` in the Axios base configuration and the token refresh fetch URL to match the backend port configuration and resolve hanging network requests.
+- **Product ID in Catalog Query:** Restored the missing `id` field in the backend catalog query selection, fixing list key warnings and allowing correct cart item matching.
+- **Pending Catalog Browsing:** Adjusted the backend catalog query access checks to allow `PENDING` accounts to load product catalog data in read-only mode, resolving failures on the `PendingScreen`.
+- **Distributor Dashboard Access:** Moved backend `adminRoutes` role protection from global to individual route endpoints, opening `/admin/retailers` and `/admin/distributor` to `DISTRIBUTOR` role to enable profile and ledger management on the distributor dashboard.
+- **Hermes/LogBox Exception Crash:** Sanitized error serialization in `logger.ts` to prevent React Native's LogBox from crashing the Hermes JavaScript engine with regex stack overflows when logging large Axios error objects.
+
 ---
 
 ## [1.0.1] - 2026-06-03

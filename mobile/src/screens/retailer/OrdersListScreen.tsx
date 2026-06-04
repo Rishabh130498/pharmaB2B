@@ -59,8 +59,8 @@ export default function OrdersListScreen({ navigation }: any) {
     fetchOrders();
   }, []);
 
-  const filteredOrders = orders.filter((o) => {
-    const isPast = o.status === 'DELIVERED' || o.status === 'CANCELLED';
+  const filteredOrders = (orders || []).filter((o) => {
+    const isPast = o?.status === 'DELIVERED' || o?.status === 'CANCELLED';
     return activeTab === 'ACTIVE' ? !isPast : isPast;
   });
 
@@ -135,17 +135,18 @@ export default function OrdersListScreen({ navigation }: any) {
       {!loading && !error && (
         <FlatList
           data={filteredOrders}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#1976d2']} />
           }
           renderItem={({ item }) => {
-            const { bg, text } = getStatusColor(item.status);
-            const dateStr = new Date(item.createdAt).toLocaleDateString(
+            const { bg, text } = getStatusColor(item?.status || 'PENDING');
+            const dateStr = item?.createdAt ? new Date(item.createdAt).toLocaleDateString(
               language === 'hi' ? 'hi-IN' : 'en-US',
               { dateStyle: 'medium' }
-            );
+            ) : 'N/A';
+            const shortId = item?.id ? item.id.slice(0, 8) : 'UNKNOWN';
 
             return (
               <TouchableOpacity
@@ -154,10 +155,10 @@ export default function OrdersListScreen({ navigation }: any) {
               >
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId} numberOfLines={1}>
-                    {t('orderId')}: #{item.id.slice(0, 8)}
+                    {t('orderId')}: #{shortId}
                   </Text>
                   <Text style={[styles.statusBadge, { backgroundColor: bg, color: text }]}>
-                    {item.status}
+                    {item?.status || 'PENDING'}
                   </Text>
                 </View>
 
@@ -170,9 +171,9 @@ export default function OrdersListScreen({ navigation }: any) {
 
                 <View style={styles.cardFooter}>
                   <Text style={styles.itemCount}>
-                    {item.items?.length || 1} {language === 'hi' ? 'दवाइयां' : 'Item(s)'}
+                    {item?.items?.length || 1} {language === 'hi' ? 'दवाइयां' : 'Item(s)'}
                   </Text>
-                  <Text style={styles.totalValue}>₹{Number(item.totalAmount).toFixed(2)}</Text>
+                  <Text style={styles.totalValue}>₹{Number(item?.totalAmount || 0).toFixed(2)}</Text>
                 </View>
               </TouchableOpacity>
             );

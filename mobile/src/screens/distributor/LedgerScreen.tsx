@@ -62,7 +62,7 @@ export default function LedgerScreen() {
     setSelectedRetailer(retailer);
     setLedgerLoading(true);
     try {
-      const response = await apiService.get(`/distributor/retailer/${retailer.id}/ledger`);
+      const response = await apiService.get(`/distributor/retailer/${retailer?.id}/ledger`);
       if (response.data?.success) {
         setLedgerDetails(response.data.data.ledger || []);
         setLedgerStats(response.data.data);
@@ -80,12 +80,12 @@ export default function LedgerScreen() {
     fetchRetailers();
   }, []);
 
-  const filteredRetailers = retailers.filter((r) => {
-    const q = search.toLowerCase();
+  const filteredRetailers = (retailers || []).filter((r) => {
+    const q = (search || '').toLowerCase();
     return (
-      r.storeName.toLowerCase().includes(q) ||
-      r.proprietorName.toLowerCase().includes(q) ||
-      r.mobile.includes(q)
+      (r?.storeName || '').toLowerCase().includes(q) ||
+      (r?.proprietorName || '').toLowerCase().includes(q) ||
+      (r?.mobile || '').includes(q)
     );
   });
 
@@ -97,7 +97,7 @@ export default function LedgerScreen() {
           <TouchableOpacity onPress={() => setSelectedRetailer(null)} style={styles.backButton}>
             <Text style={styles.backButtonText}>← Retailer Directory</Text>
           </TouchableOpacity>
-          <Text style={styles.shopName} numberOfLines={1}>{selectedRetailer.storeName}</Text>
+          <Text style={styles.shopName} numberOfLines={1}>{selectedRetailer?.storeName || 'Retailer'}</Text>
           <Text style={styles.subText}>Outstanding Balance Check</Text>
         </View>
 
@@ -134,20 +134,21 @@ export default function LedgerScreen() {
               </View>
             ) : (
               <View style={styles.transactionCard}>
-                {ledgerDetails.map((item, idx) => {
-                  const isDebit = item.transactionType === 'DEBIT';
+                {(ledgerDetails || []).map((item, idx) => {
+                  const isDebit = item?.transactionType === 'DEBIT';
+                  const dateStr = item?.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A';
                   return (
-                    <View key={item.id || idx}>
+                    <View key={item?.id || idx}>
                       <View style={styles.txRow}>
                         <View style={{ flex: 2 }}>
-                          <Text style={styles.txDesc}>{item.description}</Text>
-                          <Text style={styles.txDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+                          <Text style={styles.txDesc}>{item?.description || 'Transaction'}</Text>
+                          <Text style={styles.txDate}>{dateStr}</Text>
                         </View>
-                        <View style={{ alignItems: 'flex-end' }}>
+                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
                           <Text style={[styles.txAmt, isDebit ? styles.debitText : styles.creditText]}>
-                            {isDebit ? '-' : '+'} ₹{item.orderAmount}
+                            {isDebit ? '-' : '+'} ₹{item?.orderAmount ?? 0}
                           </Text>
-                          <Text style={styles.txBal}>Bal: ₹{item.runningBalance}</Text>
+                          <Text style={styles.txBal}>Bal: ₹{item?.runningBalance ?? 0}</Text>
                         </View>
                       </View>
                       {idx < ledgerDetails.length - 1 && <View style={styles.divider} />}
@@ -189,7 +190,7 @@ export default function LedgerScreen() {
       ) : (
         <FlatList
           data={filteredRetailers}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f57c00']} />
           }
@@ -202,25 +203,27 @@ export default function LedgerScreen() {
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.retailerCard} onPress={() => loadDetailedLedger(item)}>
               <View style={styles.cardHeader}>
-                <Text style={styles.retailerStore}>{item.storeName}</Text>
-                {item.isBlocked && <Text style={styles.blockedBadge}>BLOCKED</Text>}
+                <Text style={styles.retailerStore}>{item?.storeName || 'Retailer Store'}</Text>
+                {item?.isBlocked && <Text style={styles.blockedBadge}>BLOCKED</Text>}
               </View>
-              <Text style={styles.propName}>Proprietor: {item.proprietorName}</Text>
-              <Text style={styles.propName}>Contact: +91 {item.mobile}</Text>
+              <Text style={styles.propName}>Proprietor: {item?.proprietorName || 'N/A'}</Text>
+              <Text style={styles.propName}>Contact: +91 {item?.mobile || 'N/A'}</Text>
               <View style={styles.divider} />
               
               <View style={styles.creditStats}>
                 <View>
                   <Text style={styles.creditStatLabel}>Limit</Text>
-                  <Text style={styles.creditStatVal}>₹{item.creditLimit}</Text>
+                  <Text style={styles.creditStatVal}>₹{item?.creditLimit ?? 0}</Text>
                 </View>
                 <View>
                   <Text style={styles.creditStatLabel}>Outstanding</Text>
-                  <Text style={[styles.creditStatVal, styles.debitText]}>₹{item.outstandingAmount}</Text>
+                  <Text style={[styles.creditStatVal, styles.debitText]}>₹{item?.outstandingAmount || 0}</Text>
                 </View>
                 <View>
                   <Text style={styles.creditStatLabel}>Available</Text>
-                  <Text style={[styles.creditStatVal, styles.creditText]}>₹{item.creditLimit - item.outstandingAmount}</Text>
+                  <Text style={[styles.creditStatVal, styles.creditText]}>
+                    ₹{(item?.creditLimit || 0) - (item?.outstandingAmount || 0)}
+                  </Text>
                 </View>
               </View>
             </TouchableOpacity>

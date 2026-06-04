@@ -33,19 +33,20 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   }
 
   const handleReorder = () => {
-    if (order.items && Array.isArray(order.items)) {
+    if (order?.items && Array.isArray(order.items)) {
       order.items.forEach((item: any) => {
         // Mock product mapping for cart format
-        const productData = item.product || {
-          id: item.productId,
-          name: item.name || 'Sample Medicine',
-          distributorPrice: item.unitPrice,
+        const productData = item?.product || {
+          id: item?.productId,
+          name: item?.name || 'Sample Medicine',
+          distributorPrice: item?.unitPrice ?? 0,
           company: 'Capsulit Wholesaler',
           packSize: '10 Tablets',
           stockStatus: true,
-          mrp: item.mrp || item.unitPrice * 1.2,
+          mrp: item?.mrp || (item?.unitPrice || 0) * 1.2,
         };
-        for (let i = 0; i < item.quantity; i++) {
+        const qty = item?.quantity || 1;
+        for (let i = 0; i < qty; i++) {
           addToCart(productData);
         }
       });
@@ -76,7 +77,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
 
   // Render vertical timeline tracker
   const renderTimeline = () => {
-    const currentIdx = TIMELINE_STEPS.indexOf(order.status);
+    const currentIdx = TIMELINE_STEPS.indexOf(order?.status || 'PLACED');
     return (
       <View style={styles.timelineContainer}>
         {TIMELINE_STEPS.map((step, idx) => {
@@ -119,8 +120,8 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     );
   };
 
-  const subtotal = Number(order.totalAmount) / 1.18;
-  const gst = Number(order.totalAmount) - subtotal;
+  const subtotal = Number(order?.totalAmount || 0) / 1.18;
+  const gst = Number(order?.totalAmount || 0) - subtotal;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -129,7 +130,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.backBtnText}>← {language === 'hi' ? 'ऑर्डर सूची' : 'Orders'}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>{t('orderId')}: #{order.id.slice(0, 8)}</Text>
+        <Text style={styles.title}>{t('orderId')}: #{order?.id ? order.id.slice(0, 8) : 'UNKNOWN'}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -148,18 +149,17 @@ export default function OrderDetailScreen({ route, navigation }: any) {
         {/* Ordered items listing */}
         <Text style={styles.sectionTitle}>{language === 'hi' ? 'आर्डर की दवाइयां' : 'Ordered Products'}</Text>
         <View style={styles.card}>
-          {order.items &&
-            order.items.map((item: any) => (
-              <View key={item.id} style={styles.itemRow}>
+          {(order?.items || []).map((item: any) => (
+              <View key={item?.id || Math.random().toString()} style={styles.itemRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.itemName}>{item.product?.name || 'Sample Medicine'}</Text>
+                  <Text style={styles.itemName}>{item?.product?.name || 'Sample Medicine'}</Text>
                   <Text style={styles.itemMeta}>
-                    {item.product?.company} • {item.product?.packSize}
+                    {item?.product?.company || 'Manufacturer'} • {item?.product?.packSize || '10 Unit'}
                   </Text>
-                  <Text style={styles.itemQty}>Qty: {item.quantity}</Text>
+                  <Text style={styles.itemQty}>Qty: {item?.quantity || 0}</Text>
                 </View>
                 <Text style={styles.itemTotal}>
-                  ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
+                  ₹{(Number(item?.unitPrice || 0) * (item?.quantity || 0)).toFixed(2)}
                 </Text>
               </View>
             ))}
@@ -179,13 +179,13 @@ export default function OrderDetailScreen({ route, navigation }: any) {
 
           <View style={styles.billRow}>
             <Text style={styles.grandLabel}>{t('grandTotal')}</Text>
-            <Text style={styles.grandValue}>₹{Number(order.totalAmount).toFixed(2)}</Text>
+            <Text style={styles.grandValue}>₹{Number(order?.totalAmount || 0).toFixed(2)}</Text>
           </View>
         </View>
 
         {/* Action Button Triggers */}
         <View style={styles.actionsContainer}>
-          {order.status === 'DELIVERED' && (
+          {order?.status === 'DELIVERED' && (
             <TouchableOpacity style={styles.invoiceBtn} onPress={handleDownloadInvoice}>
               <Text style={styles.invoiceBtnText}>📄 {t('downloadInvoice')}</Text>
             </TouchableOpacity>

@@ -39,8 +39,8 @@ export default function ProductDetailScreen({ route, navigation }: any) {
     );
   }
 
-  const mrpNum = Number(product.mrp) || 0;
-  const priceNum = Number(product.distributorPrice) || 0;
+  const mrpNum = Number(product?.mrp) || 0;
+  const priceNum = Number(product?.distributorPrice) || 0;
   const savings = Math.max(0, mrpNum - priceNum).toFixed(2);
 
   const handleAddToCart = () => {
@@ -67,11 +67,11 @@ export default function ProductDetailScreen({ route, navigation }: any) {
       const response = await apiService.get('/retailer/catalog');
       if (response.data?.success) {
         // filter other products sharing the same salt composition or manufacturer
-        const filtered = response.data.data.filter(
+        const filtered = (response.data?.data || []).filter(
           (p: any) =>
-            p.id !== product.id &&
-            ((p.salt && product.salt && p.salt.toLowerCase() === product.salt.toLowerCase()) ||
-              p.company === product.company)
+            p?.id !== product?.id &&
+            ((p?.salt && product?.salt && p.salt.toLowerCase() === product.salt.toLowerCase()) ||
+              p?.company === product?.company)
         );
         setSubstitutes(filtered);
       }
@@ -96,23 +96,23 @@ export default function ProductDetailScreen({ route, navigation }: any) {
         <View style={styles.card}>
           {/* Badge Row */}
           <View style={styles.badgeRow}>
-            {product.schedule && (
+            {product?.schedule && (
               <Text style={styles.scheduleBadge}>{product.schedule}</Text>
             )}
             <Text
               style={[
                 styles.stockBadge,
-                product.stockStatus ? styles.inStock : styles.outStock,
+                product?.stockStatus ? styles.inStock : styles.outStock,
               ]}
             >
-              {product.stockStatus ? t('inStock') : t('outOfStock')}
+              {product?.stockStatus ? t('inStock') : t('outOfStock')}
             </Text>
           </View>
 
           {/* Product Names */}
-          <Text style={styles.name}>{product.name}</Text>
+          <Text style={styles.name}>{product?.name || 'Product Detail'}</Text>
           <Text style={styles.saltTitle}>{t('scheduleBadge')}</Text>
-          <Text style={styles.saltContent}>{product.salt || 'No Salt Composition listed.'}</Text>
+          <Text style={styles.saltContent}>{product?.salt || 'No Salt Composition listed.'}</Text>
 
           <View style={styles.divider} />
 
@@ -120,22 +120,22 @@ export default function ProductDetailScreen({ route, navigation }: any) {
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>{t('manufacturer')}</Text>
-              <Text style={styles.metaValue}>{product.company || 'Unknown'}</Text>
+              <Text style={styles.metaValue}>{product?.company || 'Unknown'}</Text>
             </View>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>{t('packSize')}</Text>
-              <Text style={styles.metaValue}>{product.packSize}</Text>
+              <Text style={styles.metaValue}>{product?.packSize || '10s'}</Text>
             </View>
           </View>
 
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>{t('hsnCode')}</Text>
-              <Text style={styles.metaValue}>{product.hsnCode || '3004 9099'}</Text>
+              <Text style={styles.metaValue}>{product?.hsnCode || '3004 9099'}</Text>
             </View>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>{t('mrpPrice')}</Text>
-              <Text style={[styles.metaValue, styles.mrpText]}>₹{product.mrp}</Text>
+              <Text style={[styles.metaValue, styles.mrpText]}>₹{product?.mrp ?? 0}</Text>
             </View>
           </View>
 
@@ -153,14 +153,14 @@ export default function ProductDetailScreen({ route, navigation }: any) {
             <Text style={styles.priceLabel}>{t('distributorPrice')}</Text>
             <View style={styles.priceRow}>
               <Text style={styles.priceSymbol}>₹</Text>
-              <Text style={styles.priceAmount}>{product.distributorPrice}</Text>
+              <Text style={styles.priceAmount}>{product?.distributorPrice ?? 0}</Text>
               <Text style={styles.taxLabel}>+ GST</Text>
             </View>
           </View>
         </View>
 
         {/* Action Blocks */}
-        {product.stockStatus ? (
+        {product?.stockStatus ? (
           <View style={styles.actionContainer}>
             {/* Quantity Selector */}
             <View style={styles.qtyRow}>
@@ -221,20 +221,20 @@ export default function ProductDetailScreen({ route, navigation }: any) {
                 renderItem={({ item }) => (
                   <View style={styles.subItemCard}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.subItemName}>{item.name}</Text>
+                      <Text style={styles.subItemName}>{item?.name || 'Substitute'}</Text>
                       <Text style={styles.subItemDetails}>
-                        {item.company} • {item.packSize}
+                        {item?.company || 'Manufacturer'} • {item?.packSize || '10s'}
                       </Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={styles.subItemPrice}>₹{item.distributorPrice}</Text>
+                      <Text style={styles.subItemPrice}>₹{item?.distributorPrice ?? 0}</Text>
                       <TouchableOpacity
-                        style={[styles.subAddBtn, !item.stockStatus && styles.disabledAddBtn]}
-                        disabled={!item.stockStatus}
+                        style={[styles.subAddBtn, !item?.stockStatus && styles.disabledAddBtn]}
+                        disabled={!item?.stockStatus}
                         onPress={() => {
                           addToCart(item);
                           setSubstitutesModal(false);
-                          Alert.alert(t('addedToCart'), item.name);
+                          Alert.alert(t('addedToCart'), item?.name || 'Product');
                           navigation.goBack();
                         }}
                       >

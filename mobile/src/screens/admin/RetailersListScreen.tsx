@@ -35,7 +35,7 @@ export default function RetailersListScreen({ navigation }: any) {
     return unsubscribe;
   }, [navigation]);
 
-  const filtered = retailers.filter((x) => filter === 'ALL' || x.accountStatus === filter);
+  const filtered = (retailers || []).filter((x) => filter === 'ALL' || x?.accountStatus === filter);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -61,36 +61,36 @@ export default function RetailersListScreen({ navigation }: any) {
       ) : (
         <FlatList
           data={filtered}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.card}
-              onPress={() => navigation.navigate('RetailerDetail', { retailerId: item.id })}
+              onPress={() => navigation.navigate('RetailerDetail', { retailerId: item?.id })}
             >
               <View style={styles.headerRow}>
-                <Text style={styles.storeName}>{item.storeName}</Text>
+                <Text style={styles.storeName}>{item?.storeName || 'N/A'}</Text>
                 <Text
                   style={[
                     styles.statusBadge,
-                    item.accountStatus === 'VERIFIED'
+                    item?.accountStatus === 'VERIFIED'
                       ? styles.verified
-                      : item.accountStatus === 'REJECTED'
+                      : item?.accountStatus === 'REJECTED'
                       ? styles.rejected
                       : styles.pending,
                   ]}
                 >
-                  {item.accountStatus}
+                  {item?.accountStatus || 'PENDING'}
                 </Text>
               </View>
 
-              <Text style={styles.proprietor}>{item.proprietorName} • {item.mobile}</Text>
+              <Text style={styles.proprietor}>{item?.proprietorName || 'N/A'} • {item?.mobile || 'N/A'}</Text>
 
               <View style={styles.divider} />
 
               <View style={styles.footerRow}>
-                <Text style={styles.gstinText}>GSTIN: {item.gstin}</Text>
-                <Text style={styles.creditText}>Limit: ₹{item.creditLimit}</Text>
+                <Text style={styles.gstinText}>GSTIN: {item?.gstin || 'N/A'}</Text>
+                <Text style={styles.creditText}>Limit: ₹{item?.creditLimit ?? 0}</Text>
               </View>
             </TouchableOpacity>
           )}

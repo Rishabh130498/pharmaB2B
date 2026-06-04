@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { signup, getProfile, getCatalog } from '../controllers/retailer.controller';
+import { signup, getProfile, getCatalog, getLedger } from '../controllers/retailer.controller';
 import { authMiddleware } from '../middleware/auth';
 import { roleGuard } from '../middleware/roleGuard';
 import { retailerStatusMiddleware } from '../middleware/retailerStatus';
@@ -16,6 +16,9 @@ router.post('/signup', signup);
 
 // Retailer Profile Route
 router.get('/profile', getProfile);
+
+// Retailer Ledger Route
+router.get('/ledger', getLedger);
 
 // Retailer Catalog Route
 router.get('/catalog', getCatalog);

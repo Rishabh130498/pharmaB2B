@@ -35,7 +35,7 @@ export default function CreditManagementScreen({ navigation }: any) {
   const handleUpdateCredit = (retailer: any) => {
     Alert.prompt(
       'Modify Credit Limit ⚙️',
-      `Enter new credit limit amount (Current: ₹${retailer.creditLimit}):`,
+      `Enter new credit limit amount (Current: ₹${retailer?.creditLimit ?? 0}):`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -49,7 +49,7 @@ export default function CreditManagementScreen({ navigation }: any) {
 
             try {
               // Call distributor credit limit endpoint
-              const response = await apiService.post(`/distributor/retailer/${retailer.id}/credit`, {
+              const response = await apiService.post(`/distributor/retailer/${retailer?.id}/credit`, {
                 creditLimit,
                 paymentTermDays: 15, // default
                 isBlocked: false,
@@ -66,23 +66,23 @@ export default function CreditManagementScreen({ navigation }: any) {
         },
       ],
       'plain-text',
-      retailer.creditLimit.toString()
+      (retailer?.creditLimit ?? 0).toString()
     );
   };
 
   const handleToggleBlock = async (retailer: any) => {
-    const nextBlockState = !retailer.isBlocked;
+    const nextBlockState = !retailer?.isBlocked;
     Alert.alert(
       nextBlockState ? 'Block Retailer 🚫' : 'Unblock Retailer 🔓',
-      `Are you sure you want to change status for ${retailer.storeName}?`,
+      `Are you sure you want to change status for ${retailer?.storeName || 'Retailer'}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Proceed',
           onPress: async () => {
             try {
-              await apiService.post(`/distributor/retailer/${retailer.id}/credit`, {
-                creditLimit: retailer.creditLimit,
+              await apiService.post(`/distributor/retailer/${retailer?.id}/credit`, {
+                creditLimit: retailer?.creditLimit ?? 0,
                 paymentTermDays: 15,
                 isBlocked: nextBlockState,
               });
@@ -106,34 +106,34 @@ export default function CreditManagementScreen({ navigation }: any) {
       ) : (
         <FlatList
           data={retailers}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.headerRow}>
-                <Text style={styles.storeName}>{item.storeName}</Text>
-                <Text style={[styles.blockBadge, item.isBlocked ? styles.blocked : styles.active]}>
-                  {item.isBlocked ? 'BLOCKED' : 'ACTIVE'}
+                <Text style={styles.storeName}>{item?.storeName || 'Store'}</Text>
+                <Text style={[styles.blockBadge, item?.isBlocked ? styles.blocked : styles.active]}>
+                  {item?.isBlocked ? 'BLOCKED' : 'ACTIVE'}
                 </Text>
               </View>
 
-              <Text style={styles.proprietor}>{item.proprietorName} • {item.mobile}</Text>
+              <Text style={styles.proprietor}>{(item?.proprietorName || 'Proprietor')} • {item?.mobile || 'N/A'}</Text>
               
               <View style={styles.metrics}>
                 <View style={styles.metricItem}>
                   <Text style={styles.metricLabel}>Credit Limit</Text>
-                  <Text style={styles.metricVal}>₹{item.creditLimit}</Text>
+                  <Text style={styles.metricVal}>₹{item?.creditLimit ?? 0}</Text>
                 </View>
                 <View style={styles.metricItem}>
                   <Text style={styles.metricLabel}>Outstanding</Text>
-                  <Text style={[styles.metricVal, { color: '#f87171' }]}>₹{item.outstandingAmount || 0}</Text>
+                  <Text style={[styles.metricVal, { color: '#f87171' }]}>₹{item?.outstandingAmount || 0}</Text>
                 </View>
               </View>
 
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   style={styles.actionBtn}
-                  onPress={() => navigation.navigate('DistributorLedger', { retailerId: item.id })}
+                  onPress={() => navigation.navigate('DistributorLedger', { retailerId: item?.id })}
                 >
                   <Text style={styles.actionBtnText}>🔍 View Ledger</Text>
                 </TouchableOpacity>
@@ -146,11 +146,11 @@ export default function CreditManagementScreen({ navigation }: any) {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: item.isBlocked ? '#064e3b' : '#7f1d1d' }]}
+                  style={[styles.actionBtn, { backgroundColor: item?.isBlocked ? '#064e3b' : '#7f1d1d' }]}
                   onPress={() => handleToggleBlock(item)}
                 >
-                  <Text style={[styles.actionBtnText, { color: item.isBlocked ? '#34d399' : '#f87171' }]}>
-                    {item.isBlocked ? 'Unlock' : 'Block'}
+                  <Text style={[styles.actionBtnText, { color: item?.isBlocked ? '#34d399' : '#f87171' }]}>
+                    {item?.isBlocked ? 'Unlock' : 'Block'}
                   </Text>
                 </TouchableOpacity>
               </View>

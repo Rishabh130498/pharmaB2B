@@ -81,19 +81,19 @@ export default function ProductsListScreen({ navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={products}
-          keyExtractor={(item) => item.id}
+          data={products || []}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <View style={styles.productCard}>
               <View style={styles.cardInfo}>
-                <Text style={styles.prodName}>{item.name}</Text>
-                <Text style={styles.prodSalt}>{item.salt || 'No Salt Composition'}</Text>
-                <Text style={styles.prodCompany}>{item.company} • {item.packSize}</Text>
+                <Text style={styles.prodName}>{item?.name || 'Product'}</Text>
+                <Text style={styles.prodSalt}>{item?.salt || 'No Salt Composition'}</Text>
+                <Text style={styles.prodCompany}>{item?.company || 'Manufacturer'} • {item?.packSize || '10s'}</Text>
                 <View style={styles.metaRow}>
-                  <Text style={styles.metaLabel}>MRP: ₹{item.mrp}</Text>
+                  <Text style={styles.metaLabel}>MRP: ₹{item?.mrp ?? 0}</Text>
                   <Text style={[styles.metaLabel, { color: '#10b981', marginLeft: 12 }]}>
-                    Trade Price: ₹{item.distributorPrice}
+                    Trade Price: ₹{item?.distributorPrice ?? 0}
                   </Text>
                 </View>
               </View>
@@ -108,7 +108,7 @@ export default function ProductsListScreen({ navigation }: any) {
 
                 <TouchableOpacity
                   style={styles.deleteBtn}
-                  onPress={() => handleDelete(item.id)}
+                  onPress={() => handleDelete(item?.id)}
                 >
                   <Text style={styles.deleteBtnText}>🗑️ Delete</Text>
                 </TouchableOpacity>

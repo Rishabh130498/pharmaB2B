@@ -28,7 +28,7 @@ export default function CheckoutScreen({ navigation }: any) {
   const [loadingCredit, setLoadingCredit] = useState(true);
 
   // Billing calculations
-  const subtotal = items.reduce((sum, item) => sum + Number(item.distributorPrice) * item.quantity, 0);
+  const subtotal = (items || []).reduce((sum, item) => sum + Number(item?.distributorPrice || 0) * (item?.quantity || 0), 0);
   const gst = subtotal * 0.18;
   const grandTotal = subtotal + gst;
 
@@ -41,10 +41,11 @@ export default function CheckoutScreen({ navigation }: any) {
     try {
       const response = await apiService.get('/retailer/profile');
       if (response.data?.success && response.data?.data) {
-        const credit = response.data.data.creditLimit || 50000;
-        const out = response.data.data.outstandingAmount || 15000;
-        setCreditLimit(credit);
-        setOutstanding(out);
+        const pLimit = response.data.data.creditLimit;
+        const limitVal = typeof pLimit === 'object' && pLimit !== null ? (pLimit?.creditLimit ?? 50000) : (pLimit ?? 50000);
+        const out = response.data.data.outstandingAmount ?? 0;
+        setCreditLimit(Number(limitVal));
+        setOutstanding(Number(out));
       }
     } catch (err) {
       console.warn('Failed to load credit parameters. Using mock values.');
@@ -65,9 +66,9 @@ export default function CheckoutScreen({ navigation }: any) {
 
     setLoading(true);
     try {
-      const orderItems = items.map((i) => ({
-        productId: i.id,
-        quantity: i.quantity,
+      const orderItems = (items || []).map((i) => ({
+        productId: i?.id,
+        quantity: i?.quantity || 0,
       }));
 
       const response = await apiService.post('/retailer/order', {
@@ -191,13 +192,13 @@ export default function CheckoutScreen({ navigation }: any) {
         {/* Order Summary details */}
         <Text style={styles.sectionTitle}>{t('orderSummary')}</Text>
         <View style={styles.billingCard}>
-          {items.map((item) => (
-            <View key={item.id} style={styles.billItem}>
+          {(items || []).map((item) => (
+            <View key={item?.id || Math.random().toString()} style={styles.billItem}>
               <Text style={styles.billItemText} numberOfLines={1}>
-                {item.name} (x{item.quantity})
+                {item?.name || 'Product'} (x{item?.quantity || 0})
               </Text>
               <Text style={styles.billItemValue}>
-                ₹{(Number(item.distributorPrice) * item.quantity).toFixed(2)}
+                ₹{(Number(item?.distributorPrice || 0) * (item?.quantity || 0)).toFixed(2)}
               </Text>
             </View>
           ))}

@@ -54,9 +54,25 @@ class Logger {
 
   public error(message: string, error?: any, meta?: any): void {
     // In production, errors are uploaded to crash reporters (like Sentry/Crashlytics)
+    // Simplify error logging to console to prevent LogBox regex stack overflow on Hermes
+    let sanitizedError = error;
+    if (error instanceof Error) {
+      sanitizedError = {
+        name: error.name,
+        message: error.message,
+        stack: error.stack ? error.stack.split('\n').slice(0, 10).join('\n') : undefined,
+      };
+    } else if (error && typeof error === 'object') {
+      sanitizedError = {
+        message: error.message || 'Unknown object error',
+        code: error.code,
+        status: error.status || error.response?.status,
+      };
+    }
+
     const combinedMeta = {
       ...(meta || {}),
-      error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : error,
+      error: sanitizedError,
     };
     console.error(this.formatMessage('ERROR', message, combinedMeta));
   }

@@ -39,13 +39,13 @@ export default function DistributorProfileScreen() {
       if (response.data?.success && response.data?.data) {
         const data = response.data.data;
         reset({
-          businessName: data.businessName,
-          gstin: data.gstin,
-          drugLicenseNo: data.drugLicenseNo,
-          address: data.address,
-          pincodeCoverage: Array.isArray(data.pincodeCoverage)
+          businessName: data?.businessName || '',
+          gstin: data?.gstin || '',
+          drugLicenseNo: data?.drugLicenseNo || '',
+          address: data?.address || '',
+          pincodeCoverage: Array.isArray(data?.pincodeCoverage)
             ? data.pincodeCoverage.join(', ')
-            : data.pincodeCoverage,
+            : (data?.pincodeCoverage || ''),
         });
       }
     } catch (err) {
@@ -63,14 +63,14 @@ export default function DistributorProfileScreen() {
     setSaving(true);
     try {
       // Split back pincodes coverage string to string[]
-      const coverArray = data.pincodeCoverage
+      const coverArray = (data?.pincodeCoverage || '')
         .split(',')
         .map((x: string) => x.trim())
         .filter((x: string) => x.length === 6);
 
       const updateBody = {
-        businessName: data.businessName,
-        address: data.address,
+        businessName: data?.businessName || '',
+        address: data?.address || '',
         pincodeCoverage: coverArray,
         isActive: true,
       };

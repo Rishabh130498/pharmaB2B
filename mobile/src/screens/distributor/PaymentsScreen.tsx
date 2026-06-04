@@ -20,7 +20,7 @@ export default function PaymentsScreen({ navigation }: any) {
       const response = await apiService.get('/distributor/orders');
       if (response.data?.success && response.data?.data) {
         const list = response.data.data.orders || [];
-        setUnpaidOrders(list.filter((x: any) => x.paymentStatus !== 'PAID'));
+        setUnpaidOrders(list.filter((x: any) => x?.paymentStatus !== 'PAID'));
       }
     } catch (err) {
       console.warn('Failed to load pending payments');
@@ -39,7 +39,7 @@ export default function PaymentsScreen({ navigation }: any) {
   const handleRecordPayment = (order: any) => {
     Alert.prompt(
       'Collect Dues 💵',
-      `Enter amount collected from ${order.retailerName || 'Retailer'} (Order Total: ₹${order.totalAmount}):`,
+      `Enter amount collected from ${order?.retailerName || 'Retailer'} (Order Total: ₹${order?.totalAmount}):`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -52,9 +52,9 @@ export default function PaymentsScreen({ navigation }: any) {
             }
             try {
               const payBody = {
-                orderId: order.id,
+                orderId: order?.id,
                 amount,
-                method: order.paymentMethod === 'COD' ? 'COD' : 'BANK_TRANSFER',
+                method: order?.paymentMethod === 'COD' ? 'COD' : 'BANK_TRANSFER',
               };
               const res = await apiService.post('/distributor/payment', payBody);
               if (res.data?.success) {
@@ -68,7 +68,7 @@ export default function PaymentsScreen({ navigation }: any) {
         },
       ],
       'plain-text',
-      order.totalAmount.toString()
+      (order?.totalAmount ?? 0).toString()
     );
   };
 
@@ -85,25 +85,25 @@ export default function PaymentsScreen({ navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={unpaidOrders}
-          keyExtractor={(item) => item.id}
+          data={unpaidOrders || []}
+          keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => {
-            const shortId = item.id.slice(-6).toUpperCase();
+            const shortId = item?.id ? item.id.slice(-6).toUpperCase() : 'UNKNOWN';
             return (
               <View style={styles.orderCard}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderNumber}>Order #{shortId}</Text>
-                  <Text style={styles.methodBadge}>{item.paymentMethod}</Text>
+                  <Text style={styles.methodBadge}>{item?.paymentMethod || 'COD'}</Text>
                 </View>
 
-                <Text style={styles.retailerName}>{item.retailerName || 'Aggarwal Chemist'}</Text>
-                <Text style={styles.amount}>Unpaid Amount: ₹{item.totalAmount}</Text>
+                <Text style={styles.retailerName}>{item?.retailerName || 'Aggarwal Chemist'}</Text>
+                <Text style={styles.amount}>Unpaid Amount: ₹{item?.totalAmount ?? 0}</Text>
 
                 <View style={styles.btnRow}>
                   <TouchableOpacity
                     style={styles.detailBtn}
-                    onPress={() => navigation.navigate('OrderDetail', { orderId: item.id })}
+                    onPress={() => navigation.navigate('OrderDetail', { orderId: item?.id })}
                   >
                     <Text style={styles.detailBtnText}>View Details</Text>
                   </TouchableOpacity>
