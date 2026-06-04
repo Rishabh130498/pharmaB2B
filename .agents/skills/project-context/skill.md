@@ -771,17 +771,83 @@ pharma-b2b-platform/
 └── .gitignore
 ```
 
-### 9.2 Git Commit Rules
-- **Every feature must be a separate commit**
-- **Every verified feature must be pushed to GitHub immediately**
-- Commit message format: `[MODULE] Brief description`
-  - Examples:
-    - `[AUTH] Implement OTP send/verify with MSG91`
-    - `[RETAILER] Add signup flow with GST verification`
-    - `[DISTRIBUTOR] Add product catalog management`
-    - `[ORDER] Implement credit check before checkout`
-    - `[INVOICE] Add PDF generation with Puppeteer`
-    - `[SECURITY] Add rate limiting middleware`
+### 9.2 Git Commit Rules (Capsulit Commit Standard)
+We strictly follow the CAPSULIT COMMIT STANDARD for all version control, commits, and releases:
+
+#### 1. Commit Message Format
+`<type>(<scope>): <subject>`
+
+`[optional body]`
+
+`[optional footer]`
+
+#### 2. Types (Map to Semantic Versioning)
+- `feat` (MINOR): New features
+- `fix` (PATCH): Bug fixes
+- `refactor` (None): Code change, same behavior
+- `perf` (None): Performance improvement
+- `test` (None): Adding/updating tests
+- `docs` (None): Documentation only
+- `chore` (None): Deps, build, CI, tooling, config
+- `release` (Tag-based): Version bump commits ONLY
+
+#### 3. Scopes
+- `auth`      → Authentication, OTP, biometric, login
+- `cart`      → Cart, add/remove items, quantities
+- `orders`    → Order placement, tracking, history
+- `profile`   → User profile, KYC, documents
+- `payments`  → UPI, Razorpay, invoicing
+- `products`  → Drug catalog, search, filters
+- `api`       → Backend API, endpoints
+- `ui`        → Screens, components, navigation
+- `security`  → Encryption, validation, audit
+- `deps`      → Dependencies, packages
+- `config`    → Environment, build settings
+- `ci`        → CI/CD, GitHub Actions
+
+#### 4. Subject Rules
+- Maximum 50 characters
+- Use imperative mood: "add" not "added", "fix" not "fixed"
+- No period at the end
+- No version numbers in subject (except release commits)
+
+#### 5. Body Rules (Optional but recommended)
+- Explain WHAT and WHY, not HOW
+- Wrap at 72 characters
+
+#### 6. Footer Rules (When applicable)
+- Reference issue: `Closes #<issue-number>` or `Fixes JIRA-<ticket>`
+- Breaking changes: `BREAKING CHANGE: <description>`
+
+#### 7. Release Commits (ONLY place version appears)
+Use EXACTLY this format:
+`release: v<major>.<minor>.<patch>`
+
+`## [<major>.<minor>.<patch>] - YYYY-MM-DD`
+
+`### Added`
+`- feat(<scope>): <description>`
+
+`### Fixed`
+`- fix(<scope>): <description>`
+
+`### Changed`
+`- chore(<scope>): <description>`
+
+`---`
+`Tag: v<major>.<minor>.<patch>`
+
+Create Git tag:
+`git tag -a v<major>.<minor>.<patch> -m "release: v<major>.<minor>.<patch>"`
+
+#### 8. Version Management Rules
+- NEVER put version numbers in daily commit subjects
+- Versions live in Git tags ONLY
+- Use `npm version patch|minor|major` OR manual tag
+- Always push with tags: `git push --follow-tags`
+- Release commit must be the ONLY commit with version in message
+
+---
 
 ### 9.3 Branch Strategy
 ```
