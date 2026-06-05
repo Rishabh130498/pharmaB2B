@@ -1134,3 +1134,17 @@ See `maestro/INDEX.md` for the full map.
 - Run `node mobile/scripts/update-native-name.js` to propagate to Android/iOS native files
 - Current: `Capsulit` / `com.capsulit.app`
 
+---
+
+## 17. CURRENT PROJECT STATE & LEARNED PATTERNS (As of recent commit)
+
+### 17.1 Features Implemented
+- **Complete Authentication & KYC**: OTP via MSG91, GSTIN verification, Drug License upload (Cloudflare R2).
+- **Admin Hub**: Screens for verifying retailers, viewing ledgers, overriding credit limits.
+- **Push Notifications**: Firebase Cloud Messaging (FCM) fully integrated for order status changes.
+- **R2 Direct Uploader**: Pre-signed URLs for efficient file uploads to Cloudflare R2 directly from the React Native app.
+- **Dynamic Project Renaming**: Automated native Android/iOS app renaming based on `app.json`.
+
+### 17.2 E2E Testing Standard (Maestro)
+- **Framework**: We use **Maestro** (`maestro/flows/`) for all end-to-end testing.
+- **Simulation Triggers**: To test complex background events (like FCM pushes or Admin approvals), we implement hidden UI triggers (e.g., `testID="sim_verified"`, `testID="sim_reject"`) in the React Native screens (e.g., `ProfileScreen`). This allows Maestro to tap them and mock the event reliably in local emulators without needing real server interaction.
