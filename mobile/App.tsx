@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppNavigator from './src/navigation/AppNavigator';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { logger } from './src/utils/logger';
+import { navigationRef } from './src/navigation/navigationRef';
+import { notificationService } from './src/services/notification';
 
 const queryClient = new QueryClient();
 
@@ -29,12 +31,18 @@ export default function App() {
         }
       };
     }
+
+    // 3. Initialize Push Notifications and listeners
+    notificationService.initialize();
+    return () => {
+      notificationService.cleanup();
+    };
   }, []);
 
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <StatusBar barStyle="light-content" backgroundColor="#0f172a" />
           <AppNavigator />
         </NavigationContainer>

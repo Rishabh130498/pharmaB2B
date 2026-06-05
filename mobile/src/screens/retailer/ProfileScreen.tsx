@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,20 @@ import {
 import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from '../../utils/translations';
 import appConfig from '../../../app.json';
+import ImagePickerComponent from '../../components/ImagePicker';
+import DocumentViewer from '../../components/DocumentViewer';
+import { uploadImage } from '../../services/upload';
+import { notificationService } from '../../services/notification';
 
 export default function ProfileScreen({ navigation }: any) {
   const { user, language, setLanguage, logout } = useAuthStore();
   const t = useTranslation(language);
+
+  // Upload and editing state
+  const [isEditing, setIsEditing] = useState(false);
+  const [drugLicenseUrl, setDrugLicenseUrl] = useState<string>('https://pub-mock-domain.r2.dev/licenses/sample-license.pdf');
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [viewerVisible, setViewerVisible] = useState(false);
 
   const toggleLanguage = () => {
     const nextLang = language === 'en' ? 'hi' : 'en';
@@ -25,12 +35,33 @@ export default function ProfileScreen({ navigation }: any) {
     );
   };
 
+  const handleImageSelected = async (fileData: any) => {
+    setUploadProgress(0);
+    try {
+      // Upload using R2 presigned URL pipeline
+      const uploadedUrl = await uploadImage(fileData.uri, 'licenses', (progress) => {
+        setUploadProgress(progress);
+      });
+      setDrugLicenseUrl(uploadedUrl);
+      Alert.alert('Upload Successful', 'Your new drug license file has been uploaded to secure storage.');
+    } catch (err: any) {
+      Alert.alert('Upload Failed', err.message || 'An error occurred during file transfer.');
+    } finally {
+      setUploadProgress(null);
+    }
+  };
+
   const handleEditProfile = () => {
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = () => {
+    setIsEditing(false);
     Alert.alert(
-      language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile',
+      language === 'hi' ? 'बदलाव सुरक्षित' : 'Changes Saved',
       language === 'hi'
-        ? 'प्रोफ़ाइल संपादित करने का अनुरोध आपके थोक व्यापारी को समीक्षा के लिए भेजा जाएगा।'
-        : 'Any profile modifications will undergo KYC reviews by the distributor.'
+        ? 'आपके केवाईसी दस्तावेज़ थोक विक्रेता को समीक्षा के लिए सबमिट कर दिए गए हैं।'
+        : 'Your updated drug license and profile credentials have been submitted for review.'
     );
   };
 
@@ -62,10 +93,31 @@ export default function ProfileScreen({ navigation }: any) {
             <Text style={styles.value}>08AAAAA1111A1Z1</Text>
           </View>
           <View style={styles.divider} />
+          
           <View style={styles.row}>
             <Text style={styles.label}>{t('drugLicense')}</Text>
-            <Text style={[styles.value, styles.statusVerified]}>VERIFIED</Text>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={[styles.value, styles.statusVerified]}>VERIFIED</Text>
+              {drugLicenseUrl ? (
+                <TouchableOpacity onPress={() => setViewerVisible(true)} style={styles.viewDocLink}>
+                  <Text style={styles.viewDocLinkText}>📄 View License Document</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
+
+          {isEditing && (
+            <View style={styles.pickerSection}>
+              <Text style={styles.pickerLabel}>Update Drug License Document:</Text>
+              <ImagePickerComponent
+                onImageSelected={handleImageSelected}
+                maxSizeMB={5}
+                allowedTypes={['image/jpeg', 'image/png', 'application/pdf']}
+                uploadProgress={uploadProgress}
+              />
+            </View>
+          )}
+
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>{t('pincode')}</Text>
@@ -106,14 +158,55 @@ export default function ProfileScreen({ navigation }: any) {
             <Text style={styles.ledgerBtnText}>{t('ledger')}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.editBtn} onPress={handleEditProfile}>
-            <Text style={styles.editBtnText}>
-              {language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile Credentials'}
-            </Text>
-          </TouchableOpacity>
+          {isEditing ? (
+            <TouchableOpacity style={[styles.editBtn, { backgroundColor: '#10b981' }]} onPress={handleSaveProfile}>
+              <Text style={styles.editBtnText}>
+                {language === 'hi' ? 'बदलाव सुरक्षित करें' : 'Save Changes'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.editBtn} onPress={handleEditProfile}>
+              <Text style={styles.editBtnText}>
+                {language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile Credentials'}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
             <Text style={styles.logoutBtnText}>{t('signOut')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Developer Push Simulation tools */}
+        <Text style={styles.sectionTitle}>Dev Tools: Simulate Push Notifications</Text>
+        <View style={styles.card}>
+          <TouchableOpacity
+            testID="sim_verified"
+            style={styles.devSimBtn}
+            onPress={() => {
+              notificationService.simulateNotification(
+                'Account Verified',
+                'Your account is verified. Start ordering!',
+                { retailerId: 'ret_1' }
+              );
+            }}
+          >
+            <Text style={styles.devSimBtnText}>🔔 Simulate Account Verified</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="sim_accepted"
+            style={[styles.devSimBtn, { marginTop: 10, backgroundColor: '#c2185b' }]}
+            onPress={() => {
+              // Simulate Order Accepted notification
+              notificationService.simulateNotification(
+                'Order Accepted',
+                'Order #ord_123456 has been accepted and is being processed.',
+                { orderId: 'ord_123456' }
+              );
+            }}
+          >
+            <Text style={styles.devSimBtnText}>📦 Simulate Order Accepted</Text>
           </TouchableOpacity>
         </View>
 
@@ -121,6 +214,14 @@ export default function ProfileScreen({ navigation }: any) {
           v{appConfig.version} (Build {appConfig.build})
         </Text>
       </ScrollView>
+
+      {/* Document Viewer Modal */}
+      <DocumentViewer
+        url={drugLicenseUrl}
+        title="Drug License File"
+        visible={viewerVisible}
+        onClose={() => setViewerVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -304,5 +405,37 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 24,
     fontWeight: '500',
+  },
+  viewDocLink: {
+    marginTop: 4,
+  },
+  viewDocLinkText: {
+    color: '#1976d2',
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  pickerSection: {
+    marginTop: 16,
+    width: '100%',
+  },
+  pickerLabel: {
+    color: '#64748b',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  devSimBtn: {
+    backgroundColor: '#0ea5e9',
+    borderRadius: 8,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  devSimBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

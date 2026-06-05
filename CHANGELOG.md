@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8] (Mobile) / [1.0.3] (Backend) - 2026-06-05
+
+### Added
+- **Push Notification Service**: Created `mobile/src/services/notification.ts` with dynamic `@react-native-firebase/messaging` loading, background/foreground message handlers, unread badge indicators, deep-link navigation Ref, and a fallback console notification simulator (Mock Mode).
+- **Zustand Notification Store & Hook**: Implemented `mobile/src/store/notificationStore.ts` and `mobile/src/hooks/useNotifications.ts` to coordinate notification unread lists, count metrics, and clearing actions across screens.
+- **R2 Presigned Url File Uploads**: Added `mobile/src/services/upload.ts` to acquire presigned URLs from the backend and execute direct PUT binary uploads to Cloudflare R2 with progress event listeners. Supports mock simulation progress bars when in development mode.
+- **Gallery & Camera Asset Selection**: Built `mobile/src/components/ImagePicker.tsx` utilizing `react-native-image-picker` with size limitations and MIME type validations.
+- **Interactive PDF & Image Viewer**: Created `mobile/src/components/DocumentViewer.tsx` displaying PDFs (via `react-native-pdf`) and image formats inside a Modal, with zoom capabilities, shares, and simulated saving options.
+- **Profile KYC Integration**: Integrated the `ImagePicker` and `DocumentViewer` components in `ProfileScreen.tsx` so retailers can edit, upload, and view their drug license document with interactive progress monitoring.
+- **Dev Tools Notification Simulation**: Exposed simulated push triggers in the Retailer profile settings to enable testing deep links (Account Verification and Order Accepted) inside emulator configurations.
+- **Express Backend Upload & User endpoints**: Exposed routes `POST /user/fcm-token` and `POST /upload/presigned-url` protected by authMiddleware.
+
+### Changed
+- **Logout Token Unregistration**: Updated `logout` inside `authStore.ts` to dynamically invoke `notificationService.deleteToken` to unregister client FCM tokens on the server.
+
 ## [1.0.7] (Mobile) - 2026-06-05
 
 ### Fixed

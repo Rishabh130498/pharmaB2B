@@ -1,0 +1,64 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────────────
+# FLOW: Notifications and Upload Integration Tests
+# TESTS:
+#   - Retailer login and navigation to Profile.
+#   - Opening, downloading, and closing the Document Viewer.
+#   - Triggering and editing the Image Picker.
+#   - Simulating push alerts and testing redirect navigation.
+# ─────────────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as Retailer
+- tapOn:
+    id: "mobile_input"
+- inputText: "9876543210"
+- tapOn: "Sign In / Login"
+- tapOn: "Send OTP"
+- assertVisible: "Enter 6-Digit Code"
+- tapOn:
+    id: "otp_input"
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Profile / Account tab
+- tapOn: "Account"
+- waitForAnimationToEnd
+
+# Test Document Viewer (View License Document)
+- tapOn: "📄 View License Document"
+- waitForAnimationToEnd
+- assertVisible: "Drug License File"
+- assertVisible: "✕ Close"
+- tapOn: "💾"
+- assertVisible: "Download Complete"
+- tapOn: "OK"
+- tapOn: "✕ Close"
+
+# Test Image Picker Edit Visibility
+- scroll
+- tapOn: "Edit Profile Credentials"
+- waitForAnimationToEnd
+- assertVisible: "Take Photo"
+- assertVisible: "Gallery"
+- tapOn: "Save Changes"
+- tapOn: "OK"
+
+# Test Mock Notification Simulation (Account Verified - Taps Close)
+- scroll
+- tapOn:
+    id: "sim_verified"
+- assertVisible: "Your account is verified. Start ordering!"
+- tapOn: "CLOSE"
+
+# Test Mock Notification Simulation (Order Accepted - Taps Open Details)
+- tapOn:
+    id: "sim_accepted"
+- assertVisible: "Order #ord_123456 has been accepted and is being processed."
+- tapOn: "OPEN DETAILS"
+- waitForAnimationToEnd
+- assertVisible: "Order Details"
+- assertVisible: "Ordered Products"

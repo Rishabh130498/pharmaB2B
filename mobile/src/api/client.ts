@@ -352,7 +352,7 @@ export const apiService = {
           razorpayOrderId: rpOrderId
         };
 
-        mockOrders.push(newOrderObj);
+        mockOrders.push(newOrderObj as any);
 
         // Record debit ledger entry
         mockCreditLedger.push({
@@ -431,6 +431,19 @@ export const apiService = {
         }
         console.log(`[PUSH NOTIFICATION] KYC Rejected: ${body.reason}`);
         data = { success: true, message: 'Retailer KYC rejected' };
+      } else if (url === '/user/fcm-token') {
+        data = { success: true, message: 'FCM Token registered successfully' };
+      } else if (url === '/user/fcm-token/delete') {
+        data = { success: true, message: 'FCM Token deleted successfully' };
+      } else if (url === '/upload/presigned-url') {
+        const fileKey = `licenses/${Date.now()}-${body.filename || 'mock_file.jpg'}`;
+        data = {
+          success: true,
+          data: {
+            uploadUrl: `https://mock-r2-upload.cloudflarestorage.com/pharma-b2b/${fileKey}?signature=mock_sig_12345`,
+            publicUrl: `https://pub-mock-domain.r2.dev/${fileKey}`,
+          },
+        };
       }
 
       return { data, status: 200, statusText: 'OK', headers: {}, config: config || {} } as AxiosResponse<T>;

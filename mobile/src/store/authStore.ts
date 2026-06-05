@@ -58,6 +58,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
+    try {
+      const { notificationService } = require('../services/notification');
+      notificationService.deleteToken().catch((err: any) => {
+        console.warn('deleteToken failed in logout:', err);
+      });
+    } catch (err) {
+      console.warn('Could not load notificationService during logout:', err);
+    }
     storageService.clearStorage();
     set({
       user: null,

@@ -9,6 +9,8 @@ import distributorRoutes from './routes/distributor.routes';
 import adminRoutes from './routes/admin.routes';
 import orderRoutes from './routes/order.routes';
 import webhookRoutes from './routes/webhook.routes';
+import userRoutes from './routes/user.routes';
+import uploadRoutes from './routes/upload.routes';
 
 dotenv.config();
 
@@ -36,6 +38,8 @@ app.use('/retailer', orderRoutes);
 app.use('/distributor', distributorRoutes);
 app.use('/admin', adminRoutes);
 app.use('/webhooks', webhookRoutes);
+app.use('/user', userRoutes);
+app.use('/upload', uploadRoutes);
 
 import packageJson from '../package.json';
 

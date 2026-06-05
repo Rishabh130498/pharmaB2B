@@ -73,6 +73,7 @@ export default function LoginScreen({ navigation }: any) {
               name="mobile"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  testID="mobile_input"
                   style={styles.input}
                   placeholder="99999 99999"
                   placeholderTextColor="#64748b"

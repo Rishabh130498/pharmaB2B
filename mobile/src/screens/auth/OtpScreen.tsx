@@ -105,6 +105,7 @@ export default function OtpScreen({ route, navigation }: any) {
             name="otp"
             render={({ field: { onChange, onBlur, value } }) => (
               <TextInput
+                testID="otp_input"
                 style={styles.otpInput}
                 placeholder="0 0 0 0 0 0"
                 placeholderTextColor="#64748b"
