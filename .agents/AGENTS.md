@@ -15,11 +15,12 @@ Always prioritize:
 
 2. Git & Commit Guidelines
 * Always present the exact commit text to the USER and request their explicit review and approval before staging, committing, or pushing any changes.
-* Always increment version configurations before committing and pushing:
+* Always suggest and warn the USER to never push code to the remote repository without updating the relevant test files and ensuring all tests run and pass.
+* Always increment version configurations before pushing changes to the remote repository (not required on every local commit):
   - If changes are made to the `mobile` codebase: Increment the mobile app version (`version` inside `mobile/app.json`) patch version by 1 (e.g., `1.0.0` to `1.0.1`).
   - If changes are made to the `backend` codebase: Increment the backend version (`version` inside `backend/package.json`) patch version by 1 (e.g., `1.0.0` to `1.0.1`).
   - If changes are made to both: Increment both version configurations by 1.
-* Always update the root `CHANGELOG.md` file before committing and pushing, documenting the release details (version, release date, and categorized enhancements like `Added`, `Changed`, `Fixed`) following the 'Keep a Changelog' standard.
+* Always update the root `CHANGELOG.md` file before pushing changes, documenting the release details (version, release date, and categorized enhancements like `Added`, `Changed`, `Fixed`) following the 'Keep a Changelog' standard.
 
 3. Code Quality Standards
 * Write clean, readable, and modular code

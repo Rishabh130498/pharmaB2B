@@ -15,7 +15,7 @@ import {
 import { useForm, Controller } from 'react-hook-form';
 import { apiService } from '../../api/client';
 
-export default function DistributorProfileScreen() {
+export default function DistributorProfileScreen({ navigation }: any) {
   const [distributor, setDistributor] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,7 +26,7 @@ export default function DistributorProfileScreen() {
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     defaultValues: {
       businessName: '',
@@ -34,6 +34,12 @@ export default function DistributorProfileScreen() {
       pincodeCoverage: '',
     },
   });
+
+  useEffect(() => {
+    if (navigation) {
+      navigation.setParams({ isDirty });
+    }
+  }, [isDirty, navigation]);
 
   const fetchDistributor = async () => {
     try {

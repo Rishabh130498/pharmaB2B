@@ -1,7 +1,8 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { Text } from 'react-native';
+import { Text, Alert } from 'react-native';
+import { CommonActions } from '@react-navigation/native';
 
 // Import distributor screens
 import ProductsListScreen from '../screens/distributor/ProductsListScreen';
@@ -23,9 +24,9 @@ const AccountStack = createStackNavigator();
 function CatalogStackScreen() {
   return (
     <CatalogStack.Navigator screenOptions={{ headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: 'bold' } }}>
-      <CatalogStack.Screen name="ProductsList" component={ProductsListScreen} options={{ title: 'My Inventory' }} />
-      <CatalogStack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add New Product' }} />
-      <CatalogStack.Screen name="EditProduct" component={EditProductScreen} options={{ title: 'Edit Product' }} />
+      <CatalogStack.Screen name="ProductsList" component={ProductsListScreen} options={{ headerShown: false }} />
+      <CatalogStack.Screen name="AddProduct" component={AddProductScreen} options={{ headerShown: false }} />
+      <CatalogStack.Screen name="EditProduct" component={EditProductScreen} options={{ headerShown: false }} />
     </CatalogStack.Navigator>
   );
 }
@@ -34,7 +35,7 @@ function OrdersStackScreen() {
   return (
     <OrdersStack.Navigator screenOptions={{ headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: 'bold' } }}>
       <OrdersStack.Screen name="DistributorOrders" component={DistributorOrdersScreen} options={{ title: 'Incoming Orders' }} />
-      <OrdersStack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order Operations' }} />
+      <OrdersStack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ headerShown: false }} />
     </OrdersStack.Navigator>
   );
 }
@@ -43,7 +44,8 @@ function PaymentsStackScreen() {
   return (
     <PaymentsStack.Navigator screenOptions={{ headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: 'bold' } }}>
       <PaymentsStack.Screen name="Payments" component={PaymentsScreen} options={{ title: 'Collect Payments' }} />
-      <PaymentsStack.Screen name="DistributorLedger" component={LedgerScreen} options={{ title: 'Ledger Audit' }} />
+      <PaymentsStack.Screen name="DistributorLedger" component={LedgerScreen} options={{ headerShown: false }} />
+      <PaymentsStack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ headerShown: false }} />
     </PaymentsStack.Navigator>
   );
 }
@@ -53,9 +55,79 @@ function AccountStackScreen() {
     <AccountStack.Navigator screenOptions={{ headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: 'bold' } }}>
       <AccountStack.Screen name="DistributorProfile" component={ProfileScreen} options={{ title: 'Wholesaler Profile' }} />
       <AccountStack.Screen name="CreditManagement" component={CreditManagementScreen} options={{ title: 'Retailer Credit Limits' }} />
+      <AccountStack.Screen name="DistributorLedger" component={LedgerScreen} options={{ headerShown: false }} />
     </AccountStack.Navigator>
   );
 }
+
+// Interception helper functions
+const getActiveRoute = (state: any): any => {
+  if (!state || !state.routes) return null;
+  const route = state.routes[state.index];
+  if (route.state) {
+    return getActiveRoute(route.state);
+  }
+  return route;
+};
+
+const getRootScreenForTab = (tabName: string) => {
+  switch (tabName) {
+    case 'CatalogTab': return 'ProductsList';
+    case 'OrdersTab': return 'DistributorOrders';
+    case 'PaymentsTab': return 'Payments';
+    case 'AccountTab': return 'DistributorProfile';
+    default: return '';
+  }
+};
+
+const resetStack = (navigation: any, tabName: string, state: any) => {
+  const rootScreen = getRootScreenForTab(tabName);
+  if (rootScreen && state?.key) {
+    navigation.dispatch({
+      ...CommonActions.reset({
+        index: 0,
+        routes: [{ name: rootScreen }],
+      }),
+      target: state.key,
+    });
+  }
+};
+
+const handleTabPress = (navigation: any, targetTabName: string, event: any) => {
+  const state = navigation.getState();
+  const currentTab = state.routes[state.index];
+  if (currentTab.name === targetTabName) {
+    // If tapping the same active tab, pop it back to its root screen
+    resetStack(navigation, currentTab.name, currentTab.state);
+    return;
+  }
+
+  event.preventDefault();
+
+  const activeRoute = getActiveRoute(currentTab.state);
+  const isDirty = activeRoute?.params?.isDirty === true;
+
+  if (isDirty) {
+    Alert.alert(
+      'Unsaved Changes ⚠️',
+      'You have unsaved changes in your form. Are you sure you want to discard them and Stay on page?',
+      [
+        { text: 'Stay on page', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            resetStack(navigation, currentTab.name, currentTab.state);
+            navigation.navigate(targetTabName);
+          },
+        },
+      ]
+    );
+  } else {
+    resetStack(navigation, currentTab.name, currentTab.state);
+    navigation.navigate(targetTabName);
+  }
+};
 
 export default function DistributorTabNavigator() {
   return (
@@ -85,10 +157,38 @@ export default function DistributorTabNavigator() {
         },
       })}
     >
-      <Tab.Screen name="CatalogTab" component={CatalogStackScreen} options={{ title: 'Catalog' }} />
-      <Tab.Screen name="OrdersTab" component={OrdersStackScreen} options={{ title: 'Orders' }} />
-      <Tab.Screen name="PaymentsTab" component={PaymentsStackScreen} options={{ title: 'Payments' }} />
-      <Tab.Screen name="AccountTab" component={AccountStackScreen} options={{ title: 'Manage' }} />
+      <Tab.Screen 
+        name="CatalogTab" 
+        component={CatalogStackScreen} 
+        options={{ title: 'Catalog' }} 
+        listeners={({ navigation }) => ({
+          tabPress: (e) => handleTabPress(navigation, 'CatalogTab', e),
+        })}
+      />
+      <Tab.Screen 
+        name="OrdersTab" 
+        component={OrdersStackScreen} 
+        options={{ title: 'Orders' }} 
+        listeners={({ navigation }) => ({
+          tabPress: (e) => handleTabPress(navigation, 'OrdersTab', e),
+        })}
+      />
+      <Tab.Screen 
+        name="PaymentsTab" 
+        component={PaymentsStackScreen} 
+        options={{ title: 'Payments' }} 
+        listeners={({ navigation }) => ({
+          tabPress: (e) => handleTabPress(navigation, 'PaymentsTab', e),
+        })}
+      />
+      <Tab.Screen 
+        name="AccountTab" 
+        component={AccountStackScreen} 
+        options={{ title: 'Manage' }} 
+        listeners={({ navigation }) => ({
+          tabPress: (e) => handleTabPress(navigation, 'AccountTab', e),
+        })}
+      />
     </Tab.Navigator>
   );
 }

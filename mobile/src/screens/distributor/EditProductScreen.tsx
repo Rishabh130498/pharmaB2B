@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -22,7 +22,7 @@ export default function EditProductScreen({ route, navigation }: any) {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     defaultValues: {
       name: product?.name || '',
@@ -35,6 +35,10 @@ export default function EditProductScreen({ route, navigation }: any) {
       schedule: product?.schedule || 'OTC',
     },
   });
+
+  useEffect(() => {
+    navigation.setParams({ isDirty });
+  }, [isDirty, navigation]);
 
   if (!product) {
     return (
@@ -90,8 +94,8 @@ export default function EditProductScreen({ route, navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>← Cancel</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
+          <Text style={styles.backBtnText}>← Back</Text>
         </TouchableOpacity>
         <Text style={styles.title}>Edit Product Details</Text>
       </View>
@@ -273,6 +277,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#1e293b',
+    backgroundColor: '#0f172a',
+    zIndex: 10,
+    elevation: 5,
   },
   backBtn: {
     marginRight: 16,

@@ -131,6 +131,13 @@ export default function OrderDetailScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.headerBackBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
+          <Text style={styles.headerBackBtnText}>← Orders</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Order Details</Text>
+      </View>
+
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Order Info Card */}
         <View style={styles.card}>
@@ -240,10 +247,6 @@ export default function OrderDetailScreen({ route, navigation }: any) {
               <Text style={styles.payBtnText}>Mark as PAID (Verify Cash/Bank)</Text>
             </TouchableOpacity>
           )}
-
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.backBtnText}>Back to Incoming Dashboard</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -254,6 +257,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#cbd5e1',
+    backgroundColor: '#ffffff',
+    zIndex: 10,
+    elevation: 5,
+  },
+  headerBackBtn: {
+    marginRight: 16,
+  },
+  headerBackBtnText: {
+    color: '#f57c00',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1e293b',
   },
   centerContainer: {
     flex: 1,

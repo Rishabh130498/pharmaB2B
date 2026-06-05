@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   Alert,
+  SafeAreaView,
 } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -85,11 +86,14 @@ export default function OtpScreen({ route, navigation }: any) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+      <SafeAreaView style={styles.headerBar}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
           <Text style={styles.backButtonText}>← Edit Number</Text>
         </TouchableOpacity>
+        <Text style={styles.headerTitle}>Verify OTP</Text>
+      </SafeAreaView>
 
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Text style={styles.brandEmoji}>🔒</Text>
           <Text style={styles.brandName}>Verify OTP</Text>
@@ -157,10 +161,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
+  headerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1e293b',
+    backgroundColor: '#0f172a',
+    zIndex: 10,
+    elevation: 5,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
   backButton: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 60 : 30,
-    left: 24,
+    marginRight: 16,
+    zIndex: 15,
+    elevation: 6,
   },
   backButtonText: {
     color: '#38bdf8',

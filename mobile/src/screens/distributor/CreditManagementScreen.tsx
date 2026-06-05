@@ -8,12 +8,17 @@ import {
   ActivityIndicator,
   Alert,
   SafeAreaView,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { apiService } from '../../api/client';
 
 export default function CreditManagementScreen({ navigation }: any) {
   const [retailers, setRetailers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingRetailer, setEditingRetailer] = useState<any>(null);
+  const [newLimit, setNewLimit] = useState('');
 
   const fetchRetailers = async () => {
     try {
@@ -33,41 +38,34 @@ export default function CreditManagementScreen({ navigation }: any) {
   }, []);
 
   const handleUpdateCredit = (retailer: any) => {
-    Alert.prompt(
-      'Modify Credit Limit ⚙️',
-      `Enter new credit limit amount (Current: ₹${retailer?.creditLimit ?? 0}):`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Set Limit',
-          onPress: async (limitStr) => {
-            const creditLimit = Number(limitStr);
-            if (isNaN(creditLimit) || creditLimit < 0) {
-              Alert.alert('Error', 'Invalid limit amount.');
-              return;
-            }
+    setEditingRetailer(retailer);
+    setNewLimit((retailer?.creditLimit ?? 0).toString());
+    setModalVisible(true);
+  };
 
-            try {
-              // Call distributor credit limit endpoint
-              const response = await apiService.post(`/distributor/retailer/${retailer?.id}/credit`, {
-                creditLimit,
-                paymentTermDays: 15, // default
-                isBlocked: false,
-              });
+  const saveCreditLimit = async () => {
+    const creditLimit = Number(newLimit);
+    if (isNaN(creditLimit) || creditLimit < 0) {
+      Alert.alert('Error', 'Invalid limit amount.');
+      return;
+    }
 
-              if (response.data?.success) {
-                Alert.alert('Success 🎉', 'Retailer credit parameters configured.');
-                fetchRetailers();
-              }
-            } catch (err) {
-              Alert.alert('Error', 'Failed to configure credit settings.');
-            }
-          },
-        },
-      ],
-      'plain-text',
-      (retailer?.creditLimit ?? 0).toString()
-    );
+    try {
+      const response = await apiService.post(`/distributor/retailer/${editingRetailer?.id}/credit`, {
+        creditLimit,
+        paymentTermDays: 15, // default
+        isBlocked: editingRetailer?.isBlocked ?? false,
+      });
+
+      if (response.data?.success) {
+        Alert.alert('Success 🎉', 'Retailer credit limit updated.');
+        setModalVisible(false);
+        setEditingRetailer(null);
+        fetchRetailers();
+      }
+    } catch (err) {
+      Alert.alert('Error', 'Failed to configure credit settings.');
+    }
   };
 
   const handleToggleBlock = async (retailer: any) => {
@@ -163,6 +161,51 @@ export default function CreditManagementScreen({ navigation }: any) {
           }
         />
       )}
+
+      <Modal
+        visible={modalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {
+          setModalVisible(false);
+          setEditingRetailer(null);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Modify Credit Limit ⚙️</Text>
+            <Text style={styles.modalSubTitle}>
+              Enter new credit limit amount for {editingRetailer?.storeName || 'Retailer'}:
+            </Text>
+            <TextInput
+              style={styles.modalInput}
+              value={newLimit}
+              onChangeText={setNewLimit}
+              keyboardType="numeric"
+              placeholder="e.g. 30000"
+              placeholderTextColor="#475569"
+              autoFocus={true}
+            />
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalCancelBtn]}
+                onPress={() => {
+                  setModalVisible(false);
+                  setEditingRetailer(null);
+                }}
+              >
+                <Text style={styles.modalBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalSaveBtn]}
+                onPress={saveCreditLimit}
+              >
+                <Text style={styles.modalBtnText}>Set Limit</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -270,5 +313,72 @@ const styles = StyleSheet.create({
   emptyText: {
     color: '#64748b',
     fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#ffffff',
+    marginBottom: 8,
+  },
+  modalSubTitle: {
+    fontSize: 13,
+    color: '#94a3b8',
+    marginBottom: 20,
+  },
+  modalInput: {
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 8,
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 24,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  modalBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginLeft: 12,
+    minWidth: 90,
+    alignItems: 'center',
+  },
+  modalCancelBtn: {
+    backgroundColor: '#334155',
+  },
+  modalSaveBtn: {
+    backgroundColor: '#10b981',
+  },
+  modalBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#ffffff',
   },
 });

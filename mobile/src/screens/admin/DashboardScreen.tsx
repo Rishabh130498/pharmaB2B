@@ -108,7 +108,7 @@ export default function DashboardScreen({ navigation }: any) {
       icon: '📥',
       trend: '↑ +15% vs yesterday',
       trendColor: '#10b981',
-      action: () => navigation.navigate('OrdersTab', { screen: 'AdminOrders' }),
+      action: () => navigation.navigate('AdminOrders'),
     },
     {
       key: 'active_orders',
@@ -117,7 +117,7 @@ export default function DashboardScreen({ navigation }: any) {
       icon: '⚡',
       trend: 'Fulfillment queue',
       trendColor: '#38bdf8',
-      action: () => navigation.navigate('OrdersTab', { screen: 'AdminOrders' }),
+      action: () => navigation.navigate('AdminOrders'),
     },
     {
       key: 'revenue',
@@ -126,7 +126,7 @@ export default function DashboardScreen({ navigation }: any) {
       icon: '💰',
       trend: 'Target: ₹5L',
       trendColor: '#a7f3d0',
-      action: () => navigation.navigate('CreditTab', { screen: 'LedgerAudit' }),
+      action: () => navigation.navigate('LedgerAudit'),
     },
     {
       key: 'overdue',
@@ -137,7 +137,7 @@ export default function DashboardScreen({ navigation }: any) {
       trendColor: (kpi?.overdueAmount ?? 0) > 0 ? '#ef4444' : '#10b981',
       badgeColor: '#7f1d1d',
       alert: (kpi?.overdueAmount ?? 0) > 0,
-      action: () => navigation.navigate('CreditTab', { screen: 'Overdue' }),
+      action: () => navigation.navigate('Overdue'),
     },
   ];
 
@@ -217,7 +217,7 @@ export default function DashboardScreen({ navigation }: any) {
 
         <TouchableOpacity
           style={styles.navRow}
-          onPress={() => navigation.navigate('OrdersTab', { screen: 'AdminOrders' })}
+          onPress={() => navigation.navigate('AdminOrders')}
         >
           <View style={styles.rowLeft}>
             <View style={[styles.iconCircle, { backgroundColor: '#2563eb' }]}>
@@ -235,7 +235,7 @@ export default function DashboardScreen({ navigation }: any) {
 
         <TouchableOpacity
           style={styles.navRow}
-          onPress={() => navigation.navigate('CreditTab', { screen: 'LedgerAudit' })}
+          onPress={() => navigation.navigate('LedgerAudit')}
         >
           <View style={styles.rowLeft}>
             <View style={[styles.iconCircle, { backgroundColor: '#059669' }]}>
@@ -253,7 +253,7 @@ export default function DashboardScreen({ navigation }: any) {
 
         <TouchableOpacity
           style={styles.navRow}
-          onPress={() => navigation.navigate('CreditTab', { screen: 'Overdue' })}
+          onPress={() => navigation.navigate('Overdue')}
         >
           <View style={styles.rowLeft}>
             <View style={[styles.iconCircle, { backgroundColor: '#dc2626' }]}>
@@ -276,7 +276,7 @@ export default function DashboardScreen({ navigation }: any) {
 
         <TouchableOpacity
           style={styles.navRow}
-          onPress={() => navigation.navigate('DistributorTab', { screen: 'DistributorProfile' })}
+          onPress={() => navigation.navigate('DistributorProfile')}
         >
           <View style={styles.rowLeft}>
             <View style={[styles.iconCircle, { backgroundColor: '#7c3aed' }]}>

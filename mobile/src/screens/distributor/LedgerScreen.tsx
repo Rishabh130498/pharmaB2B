@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { apiService } from '../../api/client';
 
-export default function LedgerScreen() {
+export default function LedgerScreen({ route, navigation }: any) {
   const [retailers, setRetailers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -27,13 +27,21 @@ export default function LedgerScreen() {
   const [ledgerStats, setLedgerStats] = useState<any>(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
 
-  const fetchRetailers = async () => {
+  const fetchRetailers = async (targetId?: string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await apiService.get('/admin/retailers');
       if (response.data?.success) {
-        setRetailers(response.data.data.retailers || []);
+        const list = response.data.data.retailers || [];
+        setRetailers(list);
+        if (targetId) {
+          const found = list.find((r: any) => r.id === targetId);
+          if (found) {
+            setSelectedRetailer(found);
+            loadDetailedLedger(found);
+          }
+        }
       } else {
         setError('Failed to load retailers list.');
       }
@@ -76,9 +84,11 @@ export default function LedgerScreen() {
     }
   };
 
+  const { retailerId } = route?.params || {};
+
   useEffect(() => {
-    fetchRetailers();
-  }, []);
+    fetchRetailers(retailerId);
+  }, [retailerId]);
 
   const filteredRetailers = (retailers || []).filter((r) => {
     const q = (search || '').toLowerCase();
@@ -89,16 +99,36 @@ export default function LedgerScreen() {
     );
   });
 
+  if (retailerId && !selectedRetailer) {
+    return (
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#10b981" />
+      </SafeAreaView>
+    );
+  }
+
   if (selectedRetailer) {
     return (
       <SafeAreaView style={styles.container}>
         {/* Header */}
-        <View style={styles.drillHeader}>
-          <TouchableOpacity onPress={() => setSelectedRetailer(null)} style={styles.backButton}>
-            <Text style={styles.backButtonText}>← Retailer Directory</Text>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backBtn} 
+            onPress={() => {
+              if (route?.params?.retailerId) {
+                navigation.goBack();
+              } else {
+                setSelectedRetailer(null);
+              }
+            }}
+            hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          >
+            <Text style={styles.backBtnText}>← Back</Text>
           </TouchableOpacity>
-          <Text style={styles.shopName} numberOfLines={1}>{selectedRetailer?.storeName || 'Retailer'}</Text>
-          <Text style={styles.subText}>Outstanding Balance Check</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} numberOfLines={1}>{selectedRetailer?.storeName || 'Retailer'}</Text>
+            <Text style={styles.subTitle}>Outstanding Balance Check</Text>
+          </View>
         </View>
 
         {ledgerLoading ? (
@@ -165,6 +195,14 @@ export default function LedgerScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
+          <Text style={styles.backBtnText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.title}>Ledger Audit</Text>
+      </View>
+
       {/* Search Header */}
       <View style={styles.searchHeader}>
         <TextInput
@@ -183,7 +221,7 @@ export default function LedgerScreen() {
       ) : error ? (
         <View style={styles.centerContainer}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={fetchRetailers}>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => fetchRetailers()}>
             <Text style={styles.retryBtnText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -238,6 +276,38 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
+    zIndex: 10,
+    elevation: 5,
+  },
+  backBtn: {
+    marginRight: 16,
+    zIndex: 15,
+    elevation: 6,
+  },
+  backBtnText: {
+    color: '#10b981',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1e293b',
+    flex: 1,
+  },
+  subTitle: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
   },
   centerContainer: {
     flex: 1,

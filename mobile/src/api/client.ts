@@ -79,7 +79,7 @@ client.interceptors.response.use(
         useAuthStore.getState().logout();
       }
     }
-    
+
     // Show console alert for rate limits or access denied in dev
     if (error.response?.status === 429) {
       logger.warn('⚠️ Rate limit exceeded! Please wait.');
@@ -199,7 +199,7 @@ export const apiService = {
     if (USE_MOCK) {
       await delay(400);
       logger.debug(`[MOCK GET] ${url}`, config);
-      
+
       let data: any = null;
 
       // Routing logic
@@ -214,16 +214,30 @@ export const apiService = {
       } else if (url === '/retailer/profile') {
         const activeUser = useAuthStore.getState().user;
         const retailer = mockRetailers.find((x) => x.mobile === activeUser?.mobile) || mockRetailers[0];
-        data = { success: true, data: retailer };
+        const filteredLedger = mockCreditLedger.filter(x => {
+          if (!x.orderId) return false;
+          const ord = mockOrders.find(o => o.id === x.orderId);
+          return ord?.retailerId === retailer.id;
+        });
+        const outstanding = filteredLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+        data = { success: true, data: { ...retailer, outstandingAmount: outstanding } };
       } else if (url === '/retailer/ledger') {
-        const outstanding = mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+        const activeUser = useAuthStore.getState().user;
+        const retailer = mockRetailers.find((x) => x.mobile === activeUser?.mobile) || mockRetailers[0];
+        const retailerId = retailer.id;
+        const filteredLedger = mockCreditLedger.filter(x => {
+          if (!x.orderId) return false;
+          const ord = mockOrders.find(o => o.id === x.orderId);
+          return ord?.retailerId === retailerId;
+        });
+        const outstanding = filteredLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
         data = {
           success: true,
           data: {
-            ledger: mockCreditLedger,
+            ledger: filteredLedger,
             outstanding,
-            creditLimit: 30000,
-            availableCredit: 30000 - outstanding
+            creditLimit: retailer.creditLimit,
+            availableCredit: retailer.creditLimit - outstanding
           }
         };
       } else if (url === '/distributor/products') {
@@ -233,22 +247,51 @@ export const apiService = {
       } else if (url.startsWith('/distributor/retailer/') && url.endsWith('/ledger')) {
         const parts = url.split('/');
         const retailerId = parts[3];
-        const outstanding = mockCreditLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+        const retailer = mockRetailers.find(r => r.id === retailerId);
+        const creditLimit = retailer ? retailer.creditLimit : 30000;
+        const filteredLedger = mockCreditLedger.filter(x => {
+          if (!x.orderId) return false;
+          const ord = mockOrders.find(o => o.id === x.orderId);
+          return ord?.retailerId === retailerId;
+        });
+        const outstanding = filteredLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
         data = {
           success: true,
           data: {
-            ledger: mockCreditLedger.filter(x => x.orderId === null || mockOrders.find(o => o.id === x.orderId)?.retailerId === retailerId),
+            ledger: filteredLedger,
             outstanding,
-            creditLimit: 30000,
-            availableCredit: 30000 - outstanding
+            creditLimit,
+            availableCredit: creditLimit - outstanding
           }
         };
       } else if (url === '/admin/retailers') {
-        data = { success: true, data: { retailers: mockRetailers, count: mockRetailers.length, totalPages: 1 } };
+        const mappedRetailers = mockRetailers.map(r => {
+          const filteredLedger = mockCreditLedger.filter(x => {
+            if (!x.orderId) return false;
+            const ord = mockOrders.find(o => o.id === x.orderId);
+            return ord?.retailerId === r.id;
+          });
+          const outstanding = filteredLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+          return {
+            ...r,
+            outstandingAmount: outstanding
+          };
+        });
+        data = { success: true, data: { retailers: mappedRetailers, count: mappedRetailers.length, totalPages: 1 } };
       } else if (url.startsWith('/admin/retailer/')) {
         const id = url.split('/').pop();
         const r = mockRetailers.find((x) => x.id === id);
-        data = { success: true, data: r };
+        if (r) {
+          const filteredLedger = mockCreditLedger.filter(x => {
+            if (!x.orderId) return false;
+            const ord = mockOrders.find(o => o.id === x.orderId);
+            return ord?.retailerId === r.id;
+          });
+          const outstanding = filteredLedger.reduce((sum, item) => sum + (item.transactionType === 'DEBIT' ? item.orderAmount : -item.orderAmount), 0);
+          data = { success: true, data: { ...r, outstandingAmount: outstanding } };
+        } else {
+          data = { success: false, error: 'Retailer not found' };
+        }
       } else if (url === '/admin/orders') {
         data = { success: true, data: { orders: mockOrders, count: mockOrders.length, totalPages: 1 } };
       } else if (url.startsWith('/admin/order/')) {
@@ -411,7 +454,15 @@ export const apiService = {
           description: `Manual payment of ₹${body.amount} verified by distributor via ${body.method}`,
           createdAt: new Date().toISOString()
         });
-        data = { success: true, message: 'Payment recorded successfully' };
+      } else if (url.startsWith('/distributor/retailer/') && url.endsWith('/credit')) {
+        const parts = url.split('/');
+        const id = parts[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.creditLimit = body.creditLimit;
+          ret.isBlocked = body.isBlocked;
+        }
+        data = { success: true, message: 'Credit limits configured successfully' };
       } else if (url.startsWith('/admin/retailer/') && url.endsWith('/verify')) {
         const id = url.split('/')[3];
         const ret = mockRetailers.find(x => x.id === id);
@@ -455,7 +506,7 @@ export const apiService = {
     if (USE_MOCK) {
       await delay(400);
       logger.debug(`[MOCK PUT] ${url}`, body);
-      
+
       let data: any = { success: true };
 
       if (url.startsWith('/distributor/product/')) {
@@ -486,7 +537,7 @@ export const apiService = {
     if (USE_MOCK) {
       await delay(400);
       logger.debug(`[MOCK DELETE] ${url}`);
-      
+
       if (url.startsWith('/distributor/product/')) {
         const id = url.split('/').pop();
         const idx = mockProducts.findIndex(x => x.id === id);

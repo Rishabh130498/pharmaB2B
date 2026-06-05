@@ -86,10 +86,10 @@ export default function ProductDetailScreen({ route, navigation }: any) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
           <Text style={styles.backBtnText}>← {t('back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>{t('checkout')}</Text>
+        <Text style={styles.title} numberOfLines={1}>{product?.name || 'Medicine Info'}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -265,6 +265,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
     backgroundColor: '#ffffff',
+    zIndex: 10,
+    elevation: 5,
   },
   backBtn: {
     marginRight: 16,

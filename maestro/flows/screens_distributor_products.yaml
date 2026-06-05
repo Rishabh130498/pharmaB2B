@@ -33,12 +33,12 @@ appId: com.capsulit.app
 # Open Add Product screen
 - tapOn: "+ Add New"
 - assertVisible: "Add Catalog Product"
-- tapOn: "← Cancel"
+- tapOn: "← Back"
 
 # Edit a product
 - tapOn: "✏️ Edit"
 - assertVisible: "Edit Product Details"
-- tapOn: "← Cancel"
+- tapOn: "← Back"
 
 
 

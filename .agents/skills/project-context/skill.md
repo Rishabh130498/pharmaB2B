@@ -774,6 +774,11 @@ pharma-b2b-platform/
 ### 9.2 Git Commit Rules (Capsulit Commit Standard)
 We strictly follow the CAPSULIT COMMIT STANDARD for all version control, commits, and releases:
 
+> [!IMPORTANT]
+> **CRITICAL RELEASE COMMIT RULE:**
+> You MUST ALWAYS follow the exact release commit format specified in Pointer 7 below.
+> Daily commit messages MUST NEVER contain version numbers. Version numbers are allowed and required ONLY inside the official release commit (matching the `release: v<major>.<minor>.<patch>` pattern) and corresponding Git tags. This is an urgent, non-negotiable standard.
+
 #### 1. Commit Message Format
 `<type>(<scope>): <subject>`
 
@@ -1087,6 +1092,8 @@ You MUST NOT commit any code change without:
 3. Running the test(s) on the connected Android device
 4. Confirming green PASS status
 5. Only then staging and committing
+
+**CRITICAL:** Always suggest and warn the USER to never push code to the remote repository without updating the relevant test files and ensuring all tests run and pass.
 
 ### 16.2 Infrastructure
 

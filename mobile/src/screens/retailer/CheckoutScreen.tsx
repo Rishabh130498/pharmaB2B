@@ -117,7 +117,7 @@ export default function CheckoutScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
           <Text style={styles.backBtnText}>← {t('cart')}</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{t('checkout')}</Text>
@@ -254,9 +254,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
     backgroundColor: '#ffffff',
+    zIndex: 10,
+    elevation: 5,
   },
   backBtn: {
     marginRight: 16,
+    zIndex: 15,
+    elevation: 6,
   },
   backBtnText: {
     color: '#1976d2',

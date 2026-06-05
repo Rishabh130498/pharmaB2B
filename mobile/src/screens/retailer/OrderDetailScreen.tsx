@@ -127,7 +127,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}>
           <Text style={styles.backBtnText}>← {language === 'hi' ? 'ऑर्डर सूची' : 'Orders'}</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{t('orderId')}: #{order?.id ? order.id.slice(0, 8) : 'UNKNOWN'}</Text>
@@ -213,6 +213,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
     backgroundColor: '#ffffff',
+    zIndex: 10,
+    elevation: 5,
   },
   backBtn: {
     marginRight: 16,

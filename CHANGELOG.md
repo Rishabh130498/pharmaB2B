@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.9] (Mobile) - 2026-06-06
+
+### Added
+- **Credit Limit Modal Configuration**: Added a custom cross-platform modal for configuring credit limits and blocked status of retailers under the Distributor role.
+
+### Fixed
+- **Dashboard & Menu Back-Navigation**: Fixed and preserved header back buttons and navigation stacks when opening sub-screens from Admin/Distributor dashboard menus.
+- **Distributor Ledger Drilldown**: Removed ledger loading spinner header and added proper back-button support when viewing specific retailer ledgers.
+- **Backend Mock Credit Endpoints**: Implemented API endpoints to handle credit changes locally in the mock client.
+
+### Changed
+- **Unsaved Changes Interception**: Integrated tab-switch confirmation alerts and background stack reset routines on bottom-tab transitions when Admin, Distributor, or Retailer forms have unsaved changes.
+- **Agent Guidelines**: Updated AGENTS.md and skill.md to require that the agent always warn/suggest to the user not to push code without updating and running the Maestro tests.
+
 ## [1.0.8] (Mobile) / [1.0.3] (Backend) - 2026-06-05
 
 ### Added

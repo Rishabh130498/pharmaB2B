@@ -223,7 +223,15 @@ export default function RetailerDetailScreen({ route, navigation }: any) {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity 
+          testID="retailer_detail_back_btn"
+          style={styles.backBtn} 
+          onPress={() => {
+            console.log('[DEBUG] Admin RetailerDetail back button pressed, navigation exists:', !!navigation);
+            navigation.goBack();
+          }}
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+        >
           <Text style={styles.backBtnText}>← Back</Text>
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>{retailer?.storeName || 'Dossier'}</Text>
@@ -372,7 +380,7 @@ export default function RetailerDetailScreen({ route, navigation }: any) {
                 <TouchableOpacity
                   key={ord.id}
                   style={styles.orderItemRow}
-                  onPress={() => navigation.navigate('OrdersTab', { screen: 'OrderDetail', params: { orderId: ord.id } })}
+                  onPress={() => navigation.navigate('OrderDetail', { orderId: ord.id })}
                 >
                   <View>
                     <Text style={styles.orderId}>Order #{shortId}</Text>
@@ -417,9 +425,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#1e293b',
     backgroundColor: '#0f172a',
+    zIndex: 10,
+    elevation: 5,
   },
   backBtn: {
     marginRight: 16,
+    zIndex: 15,
+    elevation: 6,
   },
   backBtnText: {
     color: '#c2185b',
