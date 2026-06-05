@@ -171,7 +171,7 @@ export default function HomeScreen({ navigation }: any) {
         {loading && !refreshing && renderSkeletons()}
 
         {!loading && !error && (
-          <View style={{ flex: 1 }}>
+          <View>
             {/* Category Grid Section */}
             <Text style={styles.sectionTitle}>{t('categories')}</Text>
             <ScrollView
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   categoryCard: {
     backgroundColor: '#ffffff',
     borderRadius: 12,
-    paddingVertical: 10,
+    height: 72,
     paddingHorizontal: 16,
     marginHorizontal: 4,
     alignItems: 'center',

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.7] (Mobile) - 2026-06-05
+
+### Fixed
+- **Retailer Catalog Category Card Stretching**: Removed standard flex-stretching on the inner container of `HomeScreen.tsx` and configured a fixed height constraint of `72` on `categoryCard` to prevent stock category tiles from expanding/distorting when catalog lists are empty.
+- **Auth Screen Responsiveness (Keyboard White Screen)**: Removed the behavior config `'height'` from Android inside the `KeyboardAvoidingView` wrapper on `LoginScreen.tsx` and `OtpScreen.tsx`. This permits the native OS to handle window resizing (`adjustResize`) and resolves layout sizing glitches (which showed up as a blank white screen) when input focus is active.
+
 ## [1.0.6] (Mobile) - 2026-06-05
 
 ### Added
