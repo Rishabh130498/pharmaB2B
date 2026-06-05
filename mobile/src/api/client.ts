@@ -103,6 +103,7 @@ const mockProducts = [
 let mockOrders = [
   {
     id: 'ord_123456',
+    orderId: 'ord_123456',
     retailerId: 'ret_1',
     retailerName: 'Aggarwal Chemist & Drug House',
     distributorId: 'dist_1',
@@ -120,6 +121,7 @@ let mockOrders = [
   },
   {
     id: 'ord_789012',
+    orderId: 'ord_789012',
     retailerId: 'ret_1',
     retailerName: 'Aggarwal Chemist & Drug House',
     distributorId: 'dist_1',
@@ -249,6 +251,10 @@ export const apiService = {
         data = { success: true, data: r };
       } else if (url === '/admin/orders') {
         data = { success: true, data: { orders: mockOrders, count: mockOrders.length, totalPages: 1 } };
+      } else if (url.startsWith('/admin/order/')) {
+        const orderId = url.split('/').pop();
+        const o = mockOrders.find((x) => x.id === orderId || x.orderId === orderId);
+        data = { success: true, data: o };
       } else if (url === '/admin/dashboard') {
         data = {
           success: true,

@@ -1,0 +1,47 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Order Detail Screen
+# SOURCE: mobile/src/screens/distributor/OrderDetailScreen.tsx
+# TESTS:
+#   - Order detail loads with status change buttons
+#   - Status update buttons (Accept, Pack, Dispatch) visible
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as distributor
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Orders
+- tapOn: "Orders"
+- waitForAnimationToEnd
+
+# Tap first order
+- tapOn:
+    index: 0
+    text: "Order #.*"
+- waitForAnimationToEnd
+
+# Assert detail page
+- assertVisible: "Order Operations"
+- assertVisible: "Order Items"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

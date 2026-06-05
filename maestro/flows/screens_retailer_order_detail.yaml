@@ -1,0 +1,61 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Order Detail Screen
+# SOURCE: mobile/src/screens/retailer/OrderDetailScreen.tsx
+# TESTS:
+#   - Order detail shows wholesaler info
+#   - Timeline tracker is visible with step labels
+#   - Ordered products section shows items
+#   - Billing breakdown (subtotal/GST/total) displayed
+#   - Reorder button triggers add-to-cart alert
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as retailer
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Orders
+- tapOn: "Orders"
+- waitForAnimationToEnd
+
+# Tap first order
+- tapOn:
+    index: 0
+    text: "Order ID: #.*"
+- waitForAnimationToEnd
+
+# Assert order detail content
+- assertVisible: "Delivery Timeline"
+- assertVisible: "PLACED"
+- assertVisible: "DELIVERED"
+- assertVisible: "Ordered Products"
+- scroll
+- assertVisible: "Grand Total"
+- assertVisible: "🔄 Reorder Items"
+
+# Test Reorder button
+- tapOn: "🔄 Reorder Items"
+- waitForAnimationToEnd
+- assertVisible: "Added to Cart"
+- tapOn: "OK"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

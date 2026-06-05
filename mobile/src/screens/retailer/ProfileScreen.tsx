@@ -12,7 +12,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from '../../utils/translations';
 import appConfig from '../../../app.json';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: any) {
   const { user, language, setLanguage, logout } = useAuthStore();
   const t = useTranslation(language);
 
@@ -102,6 +102,10 @@ export default function ProfileScreen() {
 
         {/* Action button triggers */}
         <View style={styles.actions}>
+          <TouchableOpacity style={styles.ledgerBtn} onPress={() => navigation.navigate('Ledger')}>
+            <Text style={styles.ledgerBtnText}>{t('ledger')}</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.editBtn} onPress={handleEditProfile}>
             <Text style={styles.editBtnText}>
               {language === 'hi' ? 'प्रोफ़ाइल बदलें' : 'Edit Profile Credentials'}
@@ -276,6 +280,21 @@ const styles = StyleSheet.create({
   },
   logoutBtnText: {
     color: '#d32f2f',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  ledgerBtn: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#1976d2',
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  ledgerBtnText: {
+    color: '#1976d2',
     fontSize: 14,
     fontWeight: '700',
   },

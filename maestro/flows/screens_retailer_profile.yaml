@@ -1,0 +1,59 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Profile Screen
+# SOURCE: mobile/src/screens/retailer/ProfileScreen.tsx
+# TESTS:
+#   - Profile screen visible from bottom tab
+#   - KYC section shows GSTIN and VERIFIED status
+#   - Language toggle button visible and fires alert
+#   - Edit Profile button fires confirmation alert
+#   - Sign Out logs user out (returns to Login)
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as retailer
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Profile tab
+- tapOn: "Account"
+- waitForAnimationToEnd
+
+# Assertions
+- assertVisible: "Retailer Profile"
+- assertVisible: "KYC & Credentials"
+- assertVisible: "VERIFIED"
+- scroll
+- assertVisible: "Edit Profile Credentials"
+- assertVisible: "Sign Out Account"
+
+# Language toggle test
+- tapOn: "🇮🇳 switch to हिंदी (Hindi)"
+- waitForAnimationToEnd
+- assertVisible: "भाषा परिवर्तित"
+- tapOn: "OK"
+
+# Switch back
+- tapOn: "🇬🇧 switch to English"
+- tapOn: "OK"
+
+# Edit Profile test
+- tapOn: "Edit Profile Credentials"
+- assertVisible: "Edit Profile"
+- tapOn: "OK"
+
+# Sign out test
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

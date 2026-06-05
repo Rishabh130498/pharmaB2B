@@ -1,0 +1,50 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Products List Screen
+# SOURCE: mobile/src/screens/distributor/ProductsListScreen.tsx
+# TESTS:
+#   - Products list visible after distributor login
+#   - "Add New" button navigates to AddProduct
+#   - Edit button navigates to EditProduct
+#   - Delete confirms and shows success
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as DISTRIBUTOR (phone ending in 8)
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Products (default tab for distributor)
+- assertVisible: "Inventory Manager"
+- assertVisible: "Configure products, MRP, and stock"
+- assertVisible: "+ Add New"
+
+# Open Add Product screen
+- tapOn: "+ Add New"
+- assertVisible: "Add Catalog Product"
+- tapOn: "← Cancel"
+
+# Edit a product
+- tapOn: "✏️ Edit"
+- assertVisible: "Edit Product Details"
+- tapOn: "← Cancel"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

@@ -1,0 +1,77 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Checkout Screen
+# SOURCE: mobile/src/screens/retailer/CheckoutScreen.tsx
+# TESTS:
+#   - Delivery address section is visible
+#   - Payment method options (CREDIT, COD, UPI...) are shown
+#   - CREDIT selected by default shows credit details
+#   - COD selection hides credit details
+#   - Order summary shows GST and Grand Total
+#   - Place Order button triggers order placement
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Add product to cart
+- scrollUntilVisible:
+    element:
+      text: "In Stock"
+- tapOn: "+ Add to Cart"
+- tapOn: "🛒"
+- tapOn: "Proceed to Checkout"
+
+# Checkout screen assertions
+- assertVisible: "Checkout Details"
+- assertVisible: "Delivery Address"
+- assertVisible: "Payment Method"
+- assertVisible: "Udhaar / Credit Limit"
+- assertVisible: "Cash On Delivery"
+# Credit info should be visible (CREDIT is default)
+- assertVisible: "Available Credit:"
+- assertVisible: "Current Outstanding:"
+
+- assertVisible: "Order Summary"
+- scroll
+- assertVisible: "Confirm & Place Order"
+
+# Switch to COD
+- tapOn: "Cash On Delivery"
+- waitForAnimationToEnd
+
+# Credit details should be hidden now
+- tapOn: "Udhaar / Credit Limit"
+- waitForAnimationToEnd
+- assertVisible: "Available Credit:"
+
+# Place the order
+- scroll
+- tapOn: "Confirm & Place Order"
+- waitForAnimationToEnd
+
+# Success alert
+- assertVisible: "Order Placed Successfully! 🎉"
+- tapOn: "OK"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

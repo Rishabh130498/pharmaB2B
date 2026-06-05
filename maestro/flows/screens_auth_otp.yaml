@@ -1,0 +1,65 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: OTP Screen
+# SOURCE: mobile/src/screens/auth/OtpScreen.tsx
+# TESTS:
+#   - Screen is visible after login redirect
+#   - OTP input accepts 6-digit code
+#   - "Verify & Proceed" button triggers auth
+#   - Back button returns to login
+#
+# NOTE: clearState blocked on non-rooted Android 13.
+#       State reset done via app's own Sign Out flow.
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Navigate through login first
+- assertVisible: "Sign In / Login"
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+
+# Now on OTP screen — assert key single-node UI elements
+- assertVisible: "Verify OTP"
+- assertVisible: "Enter 6-Digit Code"
+- assertVisible: "Verify & Proceed"
+- assertVisible: "← Edit Number"
+
+# Enter mock OTP into the input field
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+
+# Dismiss keyboard so the button becomes tappable
+
+# Verify and proceed
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+- waitForAnimationToEnd
+
+# Should land on retailer home
+- assertVisible: "Retailer Terminal"
+
+# ── Reset via app Sign Out (clearState blocked on physical device) ──
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- waitForAnimationToEnd
+
+# ── Back-navigation test: now we're at login screen ──
+- assertVisible: "Sign In / Login"
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- assertVisible: "Verify OTP"
+- tapOn: "Verify OTP"
+- tapOn: "← Edit Number"
+- assertVisible: "Sign In / Login"

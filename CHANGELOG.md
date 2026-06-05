@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.6] (Mobile) - 2026-06-05
+
+### Added
+- **Maestro E2E Test Suite**: Introduced a comprehensive suite of 34 Maestro flow tests verifying Retailer, Distributor, and Admin application screens, workflows, and translation options sequentially on physical devices.
+- **Test Automation Run Script**: Created `maestro/run_tests.ps1` for sequential flow execution on physical devices, including automated app state clearance via adb/run-as to bypass Android security blocks.
+
+### Fixed
+- **Checkout Navigation Mismatch**: Fixed a routing crash in `CheckoutScreen.tsx` where the app attempted to navigate to `'OrdersStack'` instead of the registered root-level `'OrdersTab'`.
+- **Safe Orders State Processing**: Patched `OrdersListScreen.tsx` to safely handle backend responses returning the `{ orders: [], count: X }` wrapper object, preventing `.filter` crashes.
+- **Distributor Screen Prop Mapping**: Added `navigation` route bindings to Distributor `ProfileScreen` and ledger navigation links to enable screen transition mappings.
+- **Distributor Payments & Product Modals**: Refined the manual payment validation, catalog creation alerts, and input persistence in `AddProductScreen` and `EditProductScreen`.
+
 ## [1.0.5] (Mobile) - 2026-06-04
 
 ### Changed

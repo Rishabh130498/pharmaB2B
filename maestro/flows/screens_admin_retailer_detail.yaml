@@ -1,0 +1,64 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Admin Retailer Detail Screen
+# SOURCE: mobile/src/screens/admin/RetailerDetailScreen.tsx
+# TESTS:
+#   - KYC documents visible (GSTIN, Drug License)
+#   - Approve / Reject buttons visible for PENDING retailers
+#   - Approval fires confirmation alert
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as admin
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999999"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+
+- tapOn: "Verify & Proceed"
+
+# Go to retailers list and tap a PENDING one
+- tapOn: "Retailer Directory"
+- tapOn: "Pending"
+- waitForAnimationToEnd
+- tapOn:
+    index: 0
+    text: "Udaipur Pharma Hub"
+- waitForAnimationToEnd
+
+# Assert KYC detail view
+- assertVisible: "Retailer KYC Dossier"
+- assertVisible: "STORE INFORMATION"
+- assertVisible: "GSTIN (REGISTERED SCHEME)"
+
+# Approve button on screen
+- tapOn: "Approve & Verify"
+- waitForAnimationToEnd
+
+# Confirm on Dialog 1 (Approve Retailer KYC?)
+- tapOn: "Approve & Verify"
+- waitForAnimationToEnd
+
+# Wait for Dialog 2 (KYC Verified! 🎉) and tap OK
+- tapOn: "OK"
+- waitForAnimationToEnd
+
+# Assert verification status on screen
+- assertVisible: "✅ KYC Active & Approved"
+
+
+
+# -- Cleanup: navigate to dashboard and sign out --
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out"
+- assertVisible: "Sign In / Login"

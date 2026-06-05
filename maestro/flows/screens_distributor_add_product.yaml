@@ -1,0 +1,80 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Add Product Screen
+# SOURCE: mobile/src/screens/distributor/AddProductScreen.tsx
+# TESTS:
+#   - All form fields render correctly
+#   - Validation fires on empty required fields
+#   - Valid form submits and shows success
+#   - Price-greater-than-MRP validation fires
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as distributor
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Add Product
+- tapOn: "+ Add New"
+- assertVisible: "Add Catalog Product"
+- assertVisible: "Product Name *"
+- assertVisible: "MRP Price (₹) *"
+- assertVisible: "Trade Price (₹) *"
+- assertVisible: "In-Stock Availability"
+
+# Submit empty → validation
+- tapOn: "Add Product to Catalog"
+- assertVisible: "Product name is required"
+
+# Fill in form
+- tapOn:
+    text: "e.g. Paracetamol 650mg"
+- inputText: "Amoxicillin 500mg"
+
+- tapOn:
+    text: "e.g. Paracetamol IP"
+- inputText: "Amoxicillin Trihydrate"
+
+- tapOn:
+    text: "e.g. Capsulit Labs"
+- inputText: "Cipla Ltd"
+- hideKeyboard
+
+- scroll
+- tapOn:
+    text: "Retail Price"
+- inputText: "250"
+
+- tapOn:
+    text: "B2B Price"
+- inputText: "200"
+
+# Valid submit
+- scroll
+- tapOn: "Add Product to Catalog"
+- waitForAnimationToEnd
+- assertVisible: "Product added to Capsulit catalog."
+- tapOn: "OK"
+
+# Back to products list
+- assertVisible: "Inventory Manager"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

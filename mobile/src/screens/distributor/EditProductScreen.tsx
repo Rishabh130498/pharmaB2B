@@ -76,8 +76,9 @@ export default function EditProductScreen({ route, navigation }: any) {
       });
 
       if (response.data?.success) {
-        Alert.alert('Success 🎉', 'Catalog product updated successfully.');
-        navigation.goBack();
+        Alert.alert('Success 🎉', 'Catalog product updated successfully.', [
+          { text: 'OK', onPress: () => navigation.goBack() }
+        ]);
       }
     } catch (err: any) {
       Alert.alert('Error', err.message || 'Failed to update product details.');
@@ -95,7 +96,7 @@ export default function EditProductScreen({ route, navigation }: any) {
         <Text style={styles.title}>Edit Product Details</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Product Name *</Text>
         <Controller
           control={control}

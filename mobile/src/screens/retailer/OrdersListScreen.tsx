@@ -29,7 +29,8 @@ export default function OrdersListScreen({ navigation }: any) {
     try {
       const response = await apiService.get('/retailer/orders');
       if (response.data?.success) {
-        setOrders(response.data.data);
+        const ordersList = Array.isArray(response.data.data) ? response.data.data : (response.data.data?.orders || []);
+        setOrders(ordersList);
       } else {
         setError(response.data?.error?.message || 'Failed to fetch orders.');
       }
@@ -46,7 +47,8 @@ export default function OrdersListScreen({ navigation }: any) {
     try {
       const response = await apiService.get('/retailer/orders');
       if (response.data?.success) {
-        setOrders(response.data.data);
+        const ordersList = Array.isArray(response.data.data) ? response.data.data : (response.data.data?.orders || []);
+        setOrders(ordersList);
       }
     } catch (err) {
       console.warn('Refresh failed');

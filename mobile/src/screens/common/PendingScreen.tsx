@@ -77,9 +77,7 @@ export default function PendingScreen() {
           </Text>
 
           <View style={styles.alertBox}>
-            <Text style={styles.alertText}>
-              ⚠️ Note: You can browse the wholesaler catalog in read-only mode, but order placements are disabled until KYC clearance.
-            </Text>
+            <Text style={styles.alertText}>⚠️ Note: You can browse the wholesaler catalog in read-only mode, but order placements are disabled until KYC clearance.</Text>
           </View>
 
           <TouchableOpacity
@@ -115,7 +113,7 @@ export default function PendingScreen() {
           <View style={styles.catalogHeader}>
             <Text style={styles.catalogTitle}>{appConfig.displayName} Catalog (Read-Only)</Text>
             <TouchableOpacity onPress={() => setShowCatalog(false)} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>Back</Text>
+              <Text style={styles.closeBtnText}>Close Catalog</Text>
             </TouchableOpacity>
           </View>
 

@@ -1,0 +1,74 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Home Screen
+# SOURCE: mobile/src/screens/retailer/HomeScreen.tsx
+# TESTS:
+#   - Catalog loads with product cards
+#   - Search bar filters products
+#   - Category chips filter the list
+#   - "Add to Cart" increments cart badge
+#   - Cart icon navigates to Cart screen
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as verified retailer
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Home screen assertions
+- assertVisible: "Retailer Terminal"
+- assertVisible: "Stock Categories"
+- assertVisible: "Browse Products"
+
+# Test search functionality
+- tapOn:
+    text: "Search by brand, salt name, or company..."
+- inputText: "Paracetamol"
+- waitForAnimationToEnd
+
+# Clear search using the clear button
+- tapOn: "✖"
+- waitForAnimationToEnd
+
+# Test category chip selection
+- tapOn: "OTC Care"
+- waitForAnimationToEnd
+- assertVisible: "Browse Products"
+
+# Deselect category
+- tapOn: "OTC Care"
+- waitForAnimationToEnd
+
+# Add a product to cart (first available In Stock product)
+- scrollUntilVisible:
+    element:
+      text: "In Stock"
+- tapOn: "+ Add To Cart"
+- waitForAnimationToEnd
+
+# Cart badge should now appear (badge shows count)
+- assertVisible: "🛒"
+
+# Navigate to cart
+- tapOn: "🛒"
+- assertVisible: "Shopping Cart"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

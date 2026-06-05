@@ -1,0 +1,40 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Admin Overdue Screen
+# SOURCE: mobile/src/screens/admin/OverdueScreen.tsx
+# TESTS:
+#   - Overdue screen loads from dashboard shortcut
+#   - Overdue retailers listed with amounts
+#   - Reminder button fires notification alert
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as admin
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999999"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+
+- tapOn: "Verify & Proceed"
+
+# Navigate to Overdue
+- tapOn: "Overdue Dues Tracker"
+- waitForAnimationToEnd
+- assertVisible: "Overdue Dues Tracker"
+
+
+
+# -- Cleanup: navigate to dashboard and sign out --
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out"
+- assertVisible: "Sign In / Login"

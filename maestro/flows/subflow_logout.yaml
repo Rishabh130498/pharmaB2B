@@ -1,0 +1,38 @@
+appId: com.capsulit.app
+---
+# Optional steps to clean up logged-in state without failing
+- tapOn:
+    text: "← Edit Number"
+    optional: true
+- tapOn:
+    text: "Account"
+    optional: true
+- tapOn:
+    text: "Manage"
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: "Dashboard"
+    optional: true
+- waitForAnimationToEnd
+
+# Reset language to English if it was switched to Hindi
+- tapOn:
+    text: "🇬🇧 switch to English"
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true
+
+- scroll
+- tapOn:
+    text: "Sign Out"
+    optional: true
+- tapOn:
+    text: "Sign Out Account"
+    optional: true
+- tapOn:
+    text: "साइन आउट करें"
+    optional: true
+- waitForAnimationToEnd
+

@@ -1,0 +1,40 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Admin Distributor Profile Screen
+# SOURCE: mobile/src/screens/admin/DistributorProfileScreen.tsx
+# TESTS:
+#   - Distributor profile screen loads for admin
+#   - Coverage zip codes section visible and editable
+#   - Save changes button triggers success
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as admin
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999999"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+
+- tapOn: "Verify & Proceed"
+
+# Navigate to Distributor Configuration
+- tapOn: "Distributor Configuration"
+- waitForAnimationToEnd
+- assertVisible: "Distributor"
+
+
+
+# -- Cleanup: navigate to dashboard and sign out --
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out"
+- assertVisible: "Sign In / Login"

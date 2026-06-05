@@ -1,0 +1,50 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Orders List Screen
+# SOURCE: mobile/src/screens/retailer/OrdersListScreen.tsx
+# TESTS:
+#   - Orders list screen loads
+#   - Orders are visible (from mock data)
+#   - Tapping an order navigates to Order Detail
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as retailer
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Orders via bottom tab
+- tapOn: "Orders"
+- waitForAnimationToEnd
+
+# Assert orders list is visible
+- assertVisible: "My Orders"
+
+# Tap the first visible order
+- tapOn:
+    index: 0
+    text: "Order ID: #.*"
+- waitForAnimationToEnd
+
+# Order detail screen assertions
+- assertVisible: "Order Details"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

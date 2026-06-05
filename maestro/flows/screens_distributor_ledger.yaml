@@ -1,0 +1,40 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Ledger Screen
+# SOURCE: mobile/src/screens/distributor/LedgerScreen.tsx
+# TESTS:
+#   - Ledger screen loads under distributor
+#   - Audit entries visible with credit/debit labels
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as distributor
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Navigate to Ledger via Payments tab → View Ledger Audit button
+- tapOn: "Payments"
+- waitForAnimationToEnd
+- tapOn: "📊 View Ledger Audit"
+- waitForAnimationToEnd
+- assertVisible: "Search retailer by shop, name or mobile..."
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

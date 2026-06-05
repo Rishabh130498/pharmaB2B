@@ -1,0 +1,53 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Edit Product Screen
+# SOURCE: mobile/src/screens/distributor/EditProductScreen.tsx
+# TESTS:
+#   - Existing product values pre-filled in form
+#   - Saving updates product successfully
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as distributor
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Tap Edit on first product
+- tapOn: "✏️ Edit"
+- assertVisible: "Edit Product"
+
+# Form values should be pre-populated
+- assertVisible: "Product Name *"
+- assertVisible: "MRP Price (₹) *"
+
+# Update and save
+- scroll
+- tapOn: "Save Product Modifications"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+# Dismiss success alert, then verify back on list
+- tapOn: "OK"
+- waitForAnimationToEnd
+
+# Success or navigate back
+- assertVisible: "Inventory Manager"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

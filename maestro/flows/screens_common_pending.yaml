@@ -1,0 +1,51 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Common Pending Screen
+# SOURCE: mobile/src/screens/common/PendingScreen.tsx
+# TESTS:
+#   - Pending screen shown for unverified retailers
+#   - "Account Under Review" message visible
+#   - Warning notice about disabled order placements visible
+#   - "Refresh KYC Status" button triggers status check
+#   - "Browse Wholesaler Catalog" shows read-only catalog
+#   - Sign Out redirects back to Login
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as PENDING retailer (phone ending in 7)
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999997"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Should land on Pending screen
+- assertVisible: "Account Under Review"
+- assertVisible:
+    text: ".*order placements.*"
+- assertVisible: "Refresh KYC Status"
+- assertVisible: "Browse Wholesaler Catalog"
+- assertVisible: "Sign Out Account"
+
+# Test browse catalog button
+- tapOn: "Browse Wholesaler Catalog"
+- waitForAnimationToEnd
+- assertVisible:
+    text: ".*Catalog \\(Read-Only\\).*"
+
+# Go back
+- tapOn: "Close Catalog"
+- assertVisible: "Account Under Review"
+
+# Sign out
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"
+

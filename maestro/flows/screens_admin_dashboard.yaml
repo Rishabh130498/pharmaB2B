@@ -1,0 +1,58 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Admin Dashboard Screen
+# SOURCE: mobile/src/screens/admin/DashboardScreen.tsx
+# TESTS:
+#   - Admin dashboard loads with KPI cards
+#   - "Total Retailers", "Pending KYC", "Monthly Revenue" cards visible
+#   - Navigation shortcuts visible
+#   - Retailer Directory link navigates to retailers list
+#   - Sign Out works
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as ADMIN (phone ending in 9)
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999999"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Admin dashboard assertions
+- assertVisible: "Administrative Operations Hub"
+- assertVisible: "Key Performance Indicators"
+- assertVisible: "Total Retailers"
+- assertVisible: "Pending KYC"
+- swipe:
+    start: 90%, 30%
+    end: 10%, 30%
+- assertVisible: "Monthly Revenue"
+- assertVisible: "Administrative Functions"
+- assertVisible: "Retailer Directory"
+- assertVisible: "Order Auditing Desk"
+- assertVisible: "Ledgers Registry"
+- assertVisible: "Overdue Dues Tracker"
+- assertVisible: "Distributor Configuration"
+
+# Navigate to Retailer Directory
+- tapOn: "Retailer Directory"
+- waitForAnimationToEnd
+- assertVisible: "KYC Retailers Queue"
+
+# Go back
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+
+# Sign Out
+- scroll
+- tapOn: "Sign Out"
+- assertVisible: "Sign In / Login"
+

@@ -85,7 +85,7 @@ export default function CheckoutScreen({ navigation }: any) {
               text: 'OK',
               onPress: () => {
                 clearCart();
-                navigation.navigate('OrdersStack');
+                navigation.navigate('OrdersTab');
               },
             },
           ]
@@ -103,7 +103,7 @@ export default function CheckoutScreen({ navigation }: any) {
             text: 'Proceed',
             onPress: () => {
               clearCart();
-              navigation.navigate('OrdersStack');
+              navigation.navigate('OrdersTab');
             },
           },
         ]

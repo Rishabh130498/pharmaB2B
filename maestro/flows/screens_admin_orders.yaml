@@ -1,0 +1,47 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Admin Orders Screen
+# SOURCE: mobile/src/screens/admin/AdminOrdersScreen.tsx
+# TESTS:
+#   - Admin order registry loads
+#   - Order list shows with status badges
+#   - Tap order navigates to detail
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as admin
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999999"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+
+- tapOn: "Verify & Proceed"
+
+# Navigate to Orders
+- tapOn: "Orders"
+- waitForAnimationToEnd
+- assertVisible: "All B2B Orders"
+
+# Tap first order
+- tapOn:
+    index: 0
+    text: "Order #.*"
+- waitForAnimationToEnd
+- assertVisible: "Order Details"
+
+
+
+# -- Cleanup: navigate to dashboard and sign out --
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out"
+- assertVisible: "Sign In / Login"

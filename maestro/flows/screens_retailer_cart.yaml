@@ -1,0 +1,68 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Cart Screen
+# SOURCE: mobile/src/screens/retailer/CartScreen.tsx
+# TESTS:
+#   - Empty cart shows correct empty state
+#   - Cart with items shows quantity controls
+#   - Increment/decrement buttons update qty
+#   - Remove button removes item
+#   - "Proceed to Checkout" navigates correctly
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Go straight to cart (empty state)
+- tapOn: "🛒"
+- assertVisible: "Shopping Cart"
+- assertVisible: "Browse Products"
+
+# Go back and add a product
+- tapOn: "Browse Products"
+- scrollUntilVisible:
+    element:
+      text: "In Stock"
+- tapOn: "+ Add to Cart"
+- tapOn: "🛒"
+
+# Cart now has items
+- assertVisible: "Shopping Cart"
+- assertVisible: "-"
+- assertVisible: "+"
+- assertVisible: "Remove"
+- assertVisible: "Proceed to Checkout"
+
+# Increment item
+- tapOn: "+"
+- waitForAnimationToEnd
+
+# Decrement item
+- tapOn: "-"
+- waitForAnimationToEnd
+
+# Proceed to checkout
+- tapOn: "Proceed to Checkout"
+- assertVisible: "Checkout Details"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

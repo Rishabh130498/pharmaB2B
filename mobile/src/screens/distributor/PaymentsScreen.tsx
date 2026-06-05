@@ -75,8 +75,18 @@ export default function PaymentsScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Dues Collection</Text>
-        <Text style={styles.subtitle}>Log manual cash/COD payments to adjust ledgers</Text>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.title}>Dues Collection</Text>
+            <Text style={styles.subtitle}>Log manual cash/COD payments to adjust ledgers</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.ledgerBtn}
+            onPress={() => navigation.navigate('DistributorLedger', {})}
+          >
+            <Text style={styles.ledgerBtnText}>📊 View Ledger Audit</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {loading ? (
@@ -140,6 +150,24 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#1e293b',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  ledgerBtn: {
+    backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#10b981',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  ledgerBtnText: {
+    color: '#10b981',
+    fontSize: 11,
+    fontWeight: '700',
   },
   title: {
     fontSize: 22,

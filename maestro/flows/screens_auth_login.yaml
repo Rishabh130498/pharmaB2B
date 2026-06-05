@@ -1,0 +1,34 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Login Screen
+# SOURCE: mobile/src/screens/auth/LoginScreen.tsx
+# TESTS:
+#   - App launches and shows brand name
+#   - Mobile input accepts numeric text
+#   - Validation fires when input is empty
+#   - "Send OTP" button navigates to OTP screen
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Verify brand identity visible
+- assertVisible: "B2B Pharma Ordering"
+- assertVisible: "Sign In / Login"
+- assertVisible: "Mobile Number"
+
+# Empty submit → inline validation
+- tapOn: "Send OTP"
+- assertVisible: "Mobile number"
+
+# Valid retailer phone (ends in non-7/8/9 → VERIFIED_RETAILER role)
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+
+# Should navigate to OTP screen
+- assertVisible: "Verify OTP"
+- assertVisible: "Enter 6-Digit Code"
+

@@ -14,7 +14,7 @@ import { useTranslation } from '../../utils/translations';
 import { apiService } from '../../api/client';
 import appConfig from '../../../app.json';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: any) {
   const { language, logout } = useAuthStore();
   const t = useTranslation(language);
 
@@ -132,6 +132,13 @@ export default function ProfileScreen() {
         <View style={styles.actions}>
           <TouchableOpacity style={styles.editBtn} onPress={handleEditProfile}>
             <Text style={styles.editBtnText}>Request Profile Modification</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.creditBtn}
+            onPress={() => navigation.navigate('CreditManagement')}
+          >
+            <Text style={styles.creditBtnText}>💳 Manage Credit Limits</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
@@ -258,6 +265,21 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: 16,
+  },
+  creditBtn: {
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#10b981',
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  creditBtnText: {
+    color: '#10b981',
+    fontSize: 14,
+    fontWeight: '700',
   },
   editBtn: {
     backgroundColor: '#f57c00',

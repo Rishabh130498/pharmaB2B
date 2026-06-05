@@ -1072,3 +1072,65 @@ Before marking any feature as complete:
 ---
 
 *This document is the single source of truth. Every feature built must align with these specifications. Every security requirement must be implemented. Every commit must be tracked in GitHub.*
+
+---
+
+## 16. MAESTRO TEST AUTOMATION (MANDATORY)
+
+### 16.1 The Golden Rule — ZERO EXCEPTIONS
+
+> **Scan → Write Test → Run Test → PASS → Commit**
+
+You MUST NOT commit any code change without:
+1. Identifying which screens/flows are affected
+2. Writing/updating the Maestro YAML test file(s) for those screens
+3. Running the test(s) on the connected Android device
+4. Confirming green PASS status
+5. Only then staging and committing
+
+### 16.2 Infrastructure
+
+| Resource | Location |
+|---|---|
+| Maestro config | `maestro/config.yaml` (appId: `com.capsulit.app`) |
+| Test flows | `maestro/flows/*.yaml` |
+| Test index | `maestro/INDEX.md` |
+| Subflows (auth) | `maestro/flows/subflow_login_*.yaml` |
+| Connected device | `6HXC69JZHYHEVWIZ` (RMX3085 Android 13) |
+
+### 16.3 Run Commands
+
+```bash
+# Full test suite
+maestro test maestro/flows/
+
+# Single flow
+maestro test maestro/flows/<flow_name>.yaml
+
+# Role-specific batch
+maestro test maestro/flows/screens_retailer_*.yaml
+maestro test maestro/flows/screens_distributor_*.yaml
+maestro test maestro/flows/screens_admin_*.yaml
+```
+
+### 16.4 Mock Login Credentials
+
+| Role | Phone | OTP |
+|---|---|---|
+| Verified Retailer | Any number NOT ending in 7/8/9 | 123456 |
+| Pending Retailer | ends in `7` (e.g. `9999999997`) | 123456 |
+| Distributor | ends in `8` (e.g. `9999999998`) | 123456 |
+| Admin | ends in `9` (e.g. `9999999999`) | 123456 |
+
+### 16.5 Screen Coverage
+
+28 of 29 screens have Maestro flows. 1 skipped (SplashScreen — no interactive UI).
+See `maestro/INDEX.md` for the full map.
+
+### 16.6 App Name / Bundle ID Config
+
+- All naming is driven by `mobile/app.json` → `displayName`, `name`, `bundleId`
+- Change app name in ONE place: `mobile/app.json`
+- Run `node mobile/scripts/update-native-name.js` to propagate to Android/iOS native files
+- Current: `Capsulit` / `com.capsulit.app`
+

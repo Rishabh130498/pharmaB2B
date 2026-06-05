@@ -1,0 +1,64 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Product Detail Screen
+# SOURCE: mobile/src/screens/retailer/ProductDetailScreen.tsx
+# TESTS:
+#   - Product detail renders with name, salt, MRP, price
+#   - Savings callout visible when discount exists
+#   - Quantity selector increment/decrement works
+#   - "Add to Cart" button adds and navigates back
+#   - Out-of-stock shows "Substitutes" button
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9876543210"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# Tap first product in catalog
+- tapOn:
+    index: 0
+    text: "In Stock"
+- waitForAnimationToEnd
+
+# Product detail assertions
+- assertVisible: "In Stock"
+- assertVisible: "+ GST"
+- assertVisible: "Add To Cart"
+
+# Increment quantity
+- tapOn: "+"
+- waitForAnimationToEnd
+
+# Decrement quantity
+- tapOn: "-"
+- waitForAnimationToEnd
+
+# Add to cart
+- tapOn: "Add To Cart"
+- waitForAnimationToEnd
+- assertVisible: "Added to cart successfully!"
+- tapOn: "OK"
+
+# Returns to catalog
+- assertVisible: "Retailer Terminal"
+
+
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Account"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"

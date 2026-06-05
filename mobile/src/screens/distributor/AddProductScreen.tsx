@@ -34,6 +34,7 @@ export default function AddProductScreen({ navigation }: any) {
       schedule: 'OTC',
     },
   });
+  console.log('[DEBUG] AddProductScreen form values on render:', control._formValues);
 
   const onSubmit = async (data: any) => {
     const mrpNum = Number(data.mrp);
@@ -67,8 +68,9 @@ export default function AddProductScreen({ navigation }: any) {
       });
 
       if (response.data?.success) {
-        Alert.alert('Success 🎉', 'Product added to Capsulit catalog.');
-        navigation.goBack();
+        Alert.alert('Success 🎉', 'Product added to Capsulit catalog.', [
+          { text: 'OK', onPress: () => navigation.goBack() }
+        ]);
       }
     } catch (err: any) {
       Alert.alert('Error', err.message || 'Failed to create product.');
@@ -86,7 +88,7 @@ export default function AddProductScreen({ navigation }: any) {
         <Text style={styles.title}>Add Catalog Product</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Product Name *</Text>
         <Controller
           control={control}
@@ -237,7 +239,15 @@ export default function AddProductScreen({ navigation }: any) {
 
         <TouchableOpacity
           style={styles.submitBtn}
-          onPress={handleSubmit(onSubmit)}
+          onPress={handleSubmit(
+            (data) => {
+              console.log('[DEBUG] AddProduct onSubmit called with:', data);
+              onSubmit(data);
+            },
+            (errors) => {
+              console.log('[DEBUG] AddProduct validation errors:', errors);
+            }
+          )}
           disabled={loading}
         >
           {loading ? (

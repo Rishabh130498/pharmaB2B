@@ -1,0 +1,38 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Profile Screen
+# SOURCE: mobile/src/screens/distributor/ProfileScreen.tsx
+# TESTS:
+#   - Profile screen loads for distributor
+#   - Coverage zip codes section visible
+#   - Sign Out redirects to login
+# ─────────────────────────────────────────────────────
+- launchApp
+- runFlow: subflow_logout.yaml
+
+# Login as distributor
+- tapOn:
+    text: "99999 99999"
+- eraseText: 20
+- inputText: "9999999998"
+- tapOn: "Send OTP"
+- tapOn:
+    text: "0 0 0 0 0 0"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+
+- tapOn: "Verify & Proceed"
+
+# Navigate to Profile tab
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- assertVisible: "Wholesaler Terminal"
+- scroll
+- assertVisible: "Sign Out Account"
+
+# Sign out
+- tapOn: "Sign Out Account"
+- assertVisible: "Sign In / Login"
+

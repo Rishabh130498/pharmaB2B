@@ -1,0 +1,41 @@
+appId: com.capsulit.app
+---
+# =========================================================================
+# MASTER FLOW: Run All Screen Tests Sequentially
+# =========================================================================
+
+# Authentication & Common Pending
+- runFlow: screens_auth_login.yaml
+- runFlow: screens_auth_otp.yaml
+- runFlow: screens_common_pending.yaml
+
+# Retailer Flows
+- runFlow: screens_retailer_profile.yaml
+- runFlow: screens_retailer_product_detail.yaml
+- runFlow: screens_retailer_order_detail.yaml
+- runFlow: screens_retailer_orders.yaml
+- runFlow: screens_retailer_ledger.yaml
+- runFlow: screens_retailer_home.yaml
+- runFlow: screens_retailer_checkout.yaml
+- runFlow: screens_retailer_cart.yaml
+
+# Distributor Flows
+- runFlow: screens_distributor_profile.yaml
+- runFlow: screens_distributor_products.yaml
+- runFlow: screens_distributor_payments.yaml
+- runFlow: screens_distributor_order_detail.yaml
+- runFlow: screens_distributor_orders.yaml
+- runFlow: screens_distributor_ledger.yaml
+- runFlow: screens_distributor_edit_product.yaml
+- runFlow: screens_distributor_credit.yaml
+- runFlow: screens_distributor_add_product.yaml
+
+# Admin Flows
+- runFlow: screens_admin_retailer_detail.yaml
+- runFlow: screens_admin_retailers.yaml
+- runFlow: screens_admin_overdue.yaml
+- runFlow: screens_admin_order_detail.yaml
+- runFlow: screens_admin_orders.yaml
+- runFlow: screens_admin_ledgers.yaml
+- runFlow: screens_admin_distributor_profile.yaml
+- runFlow: screens_admin_dashboard.yaml
