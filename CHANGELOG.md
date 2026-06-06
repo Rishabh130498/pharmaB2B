@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.12] (Mobile) / [1.0.5] (Backend) - 2026-06-07
+
+### Added
+- **Generalized Indian Pincodes**: Relaxed signup validations on both the React Native frontend and Express API validators to support any valid 6-digit Indian pincode (`/^[1-9]\d{5}$/`).
+- **Dynamic B2B Distributor Mapping**: Introduced the `FORCE_SINGLE_DISTRIBUTOR` and `DEFAULT_DISTRIBUTOR_ID` environment configs. When `FORCE_SINGLE_DISTRIBUTOR` is disabled (`false`), the backend dynamically routes retailers to distributors serving their pincode (`pincodeCoverage` check) or rejects them with an `UNSERVED_PINCODE` error.
+
 ## [1.0.11] (Mobile) / [1.0.4] (Backend) - 2026-06-06
 
 ### Added
