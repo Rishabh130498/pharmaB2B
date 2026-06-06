@@ -11,17 +11,18 @@ appId: com.capsulit.app
 #   - "Browse Wholesaler Catalog" shows read-only catalog
 #   - Sign Out redirects back to Login
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as PENDING retailer (phone ending in 7)
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999997"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -48,4 +49,8 @@ appId: com.capsulit.app
 # Sign out
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"
+
+
+
+
 

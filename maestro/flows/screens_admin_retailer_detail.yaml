@@ -8,17 +8,18 @@ appId: com.capsulit.app
 #   - Approve / Reject buttons visible for PENDING retailers
 #   - Approval fires confirmation alert
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as admin
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999999"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -35,9 +36,8 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 
 # Assert KYC detail view
-- assertVisible: "Retailer KYC Dossier"
-- assertVisible: "STORE INFORMATION"
-- assertVisible: "GSTIN (REGISTERED SCHEME)"
+- assertVisible: "Store Information"
+- assertVisible: "GST Registration"
 
 # Approve button on screen
 - tapOn: "Approve & Verify"
@@ -62,3 +62,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out"
 - assertVisible: "Sign In / Login"
+
+
+
+

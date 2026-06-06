@@ -10,17 +10,18 @@ appId: com.capsulit.app
 #   - Billing breakdown (subtotal/GST/total) displayed
 #   - Reorder button triggers add-to-cart alert
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as retailer
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -59,3 +60,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"
+
+
+
+

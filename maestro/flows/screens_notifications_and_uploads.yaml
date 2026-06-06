@@ -8,7 +8,8 @@ appId: com.capsulit.app
 #   - Triggering and editing the Image Picker.
 #   - Simulating push alerts and testing redirect navigation.
 # ─────────────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as Retailer
@@ -44,6 +45,7 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 - assertVisible: "Take Photo"
 - assertVisible: "Gallery"
+- scroll
 - tapOn: "Save Changes"
 - tapOn: "OK"
 
@@ -60,5 +62,9 @@ appId: com.capsulit.app
 - assertVisible: "Order #ord_123456 has been accepted and is being processed."
 - tapOn: "OPEN DETAILS"
 - waitForAnimationToEnd
-- assertVisible: "Order Details"
+- assertVisible: "Order ID: #.*"
 - assertVisible: "Ordered Products"
+
+
+
+

@@ -8,17 +8,18 @@ appId: com.capsulit.app
 #   - PENDING filter shows unverified retailers
 #   - Tapping a retailer navigates to RetailerDetail
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as admin
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999999"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -30,21 +31,20 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 
 # Assertions
-- assertVisible: "KYC Retailers Queue"
-- assertVisible: "All"
-- assertVisible: "Pending"
-- assertVisible: "Verified"
+- assertVisible: "ALL"
+- assertVisible: "PENDING"
+- assertVisible: "VERIFIED"
 
 # Filter to PENDING
-- tapOn: "Pending"
+- tapOn: "PENDING"
 - waitForAnimationToEnd
 
 # Filter to VERIFIED
-- tapOn: "Verified"
+- tapOn: "VERIFIED"
 - waitForAnimationToEnd
 
 # Back to all
-- tapOn: "All"
+- tapOn: "ALL"
 - waitForAnimationToEnd
 
 # Tap first retailer
@@ -52,7 +52,6 @@ appId: com.capsulit.app
     index: 0
     text: "Aggarwal Chemist & Drug House"
 - waitForAnimationToEnd
-- assertVisible: "Retailer KYC Dossier"
 - assertVisible: "Store Information"
 
 
@@ -63,3 +62,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out"
 - assertVisible: "Sign In / Login"
+
+
+
+

@@ -8,17 +8,18 @@ appId: com.capsulit.app
 #   - Coverage zip codes section visible
 #   - Sign Out redirects to login
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as distributor
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999998"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -35,4 +36,8 @@ appId: com.capsulit.app
 # Sign out
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"
+
+
+
+
 

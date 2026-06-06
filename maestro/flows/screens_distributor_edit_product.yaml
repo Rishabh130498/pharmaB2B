@@ -7,17 +7,18 @@ appId: com.capsulit.app
 #   - Existing product values pre-filled in form
 #   - Saving updates product successfully
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as distributor
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999998"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -25,7 +26,7 @@ appId: com.capsulit.app
 
 # Tap Edit on first product
 - tapOn: "✏️ Edit"
-- assertVisible: "Edit Product"
+- assertVisible: "Edit Product Details"
 
 # Form values should be pre-populated
 - assertVisible: "Product Name *"
@@ -51,3 +52,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"
+
+
+
+

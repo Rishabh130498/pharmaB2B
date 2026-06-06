@@ -13,12 +13,12 @@ appId: com.capsulit.app
 
 # Login as admin
 - tapOn:
-    text: "99999 99999"
+      id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999999"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+      id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -29,8 +29,6 @@ appId: com.capsulit.app
 - tapOn: "Distributor Configuration"
 - waitForAnimationToEnd
 - assertVisible: "Distributor"
-
-
 
 # -- Cleanup: navigate to dashboard and sign out --
 - tapOn: "Dashboard"

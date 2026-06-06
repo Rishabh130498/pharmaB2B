@@ -24,7 +24,20 @@ appId: com.capsulit.app
     text: "OK"
     optional: true
 
+# Try signing out before scrolling (e.g. for Admin Dashboard where it's at the top)
+- tapOn:
+    text: "Sign Out"
+    optional: true
+- tapOn:
+    text: "Sign Out Account"
+    optional: true
+- tapOn:
+    text: "साइन आउट करें"
+    optional: true
+
 - scroll
+
+# Try signing out after scrolling (e.g. for Retailer/Distributor Profile at the bottom)
 - tapOn:
     text: "Sign Out"
     optional: true
@@ -35,4 +48,6 @@ appId: com.capsulit.app
     text: "साइन आउट करें"
     optional: true
 - waitForAnimationToEnd
+
+
 

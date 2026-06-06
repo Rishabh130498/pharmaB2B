@@ -12,13 +12,14 @@ appId: com.capsulit.app
 # NOTE: clearState blocked on non-rooted Android 13.
 #       State reset done via app's own Sign Out flow.
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Navigate through login first
 - assertVisible: "Sign In / Login"
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
@@ -31,11 +32,11 @@ appId: com.capsulit.app
 
 # Enter mock OTP into the input field
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 
-# Dismiss keyboard so the button becomes tappable
+- hideKeyboard
 
 # Verify and proceed
 - tapOn: "Verify OTP"
@@ -55,7 +56,7 @@ appId: com.capsulit.app
 # ── Back-navigation test: now we're at login screen ──
 - assertVisible: "Sign In / Login"
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
@@ -63,3 +64,7 @@ appId: com.capsulit.app
 - tapOn: "Verify OTP"
 - tapOn: "← Edit Number"
 - assertVisible: "Sign In / Login"
+
+
+
+

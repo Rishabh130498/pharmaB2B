@@ -10,17 +10,18 @@ appId: com.capsulit.app
 #   - Edit Profile button fires confirmation alert
 #   - Sign Out logs user out (returns to Login)
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as retailer
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -34,7 +35,9 @@ appId: com.capsulit.app
 - assertVisible: "Retailer Profile"
 - assertVisible: "KYC & Credentials"
 - assertVisible: "VERIFIED"
-- scroll
+- scrollUntilVisible:
+    element:
+      text: "Edit Profile Credentials"
 - assertVisible: "Edit Profile Credentials"
 - assertVisible: "Sign Out Account"
 
@@ -46,14 +49,20 @@ appId: com.capsulit.app
 
 # Switch back
 - tapOn: "🇬🇧 switch to English"
+- waitForAnimationToEnd
 - tapOn: "OK"
+- waitForAnimationToEnd
 
-# Edit Profile test
+# Edit Profile test - tapping the button sets isEditing=true inline (no navigation)
 - tapOn: "Edit Profile Credentials"
-- assertVisible: "Edit Profile"
+- assertVisible: "Save Changes"
+- tapOn: "Save Changes"
+- waitForAnimationToEnd
 - tapOn: "OK"
 
 # Sign out test
-- scroll
+- scrollUntilVisible:
+    element:
+      text: "Sign Out Account"
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"

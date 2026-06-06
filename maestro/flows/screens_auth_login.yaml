@@ -9,7 +9,8 @@ appId: com.capsulit.app
 #   - Validation fires when input is empty
 #   - "Send OTP" button navigates to OTP screen
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Verify brand identity visible
@@ -23,7 +24,7 @@ appId: com.capsulit.app
 
 # Valid retailer phone (ends in non-7/8/9 → VERIFIED_RETAILER role)
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
@@ -31,4 +32,8 @@ appId: com.capsulit.app
 # Should navigate to OTP screen
 - assertVisible: "Verify OTP"
 - assertVisible: "Enter 6-Digit Code"
+
+
+
+
 

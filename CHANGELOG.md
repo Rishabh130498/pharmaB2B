@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.10] (Mobile) - 2026-06-06
+
+### Added
+- **Headless Emulator Test Automation**: Implemented `maestro-runner.ps1`, `run_emulator_tests.ps1`, and `launch-maestro-tests.bat` to automate launching headless emulators, checking/installing APKs, running Maestro tests, and outputting local retry/re-run assets on failure.
+
+### Fixed
+- **E2E Maestro Flow Tests**: Corrected and updated all 34 Maestro yaml flows under `maestro/flows/` to handle timing race conditions, dynamic animations, and scrolling checks.
+
 ## [1.0.9] (Mobile) - 2026-06-06
 
 ### Added

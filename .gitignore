@@ -71,3 +71,8 @@ mobile/ios/build/
 # Mobile-specific env files
 mobile/.env
 mobile/.env.*
+
+# Maestro files
+maestro/.env.maestro
+maestro/.maestro-reports/
+report.xml

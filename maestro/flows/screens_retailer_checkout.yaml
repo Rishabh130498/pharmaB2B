@@ -11,17 +11,18 @@ appId: com.capsulit.app
 #   - Order summary shows GST and Grand Total
 #   - Place Order button triggers order placement
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -31,7 +32,7 @@ appId: com.capsulit.app
 - scrollUntilVisible:
     element:
       text: "In Stock"
-- tapOn: "+ Add to Cart"
+- tapOn: "+ Add To Cart"
 - tapOn: "🛒"
 - tapOn: "Proceed to Checkout"
 
@@ -75,3 +76,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out Account"
 - assertVisible: "Sign In / Login"
+
+
+
+

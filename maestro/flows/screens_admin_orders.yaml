@@ -8,17 +8,18 @@ appId: com.capsulit.app
 #   - Order list shows with status badges
 #   - Tap order navigates to detail
 # ─────────────────────────────────────────────────────
-- launchApp
+- launchApp:
+    clearState: true
 - runFlow: subflow_logout.yaml
 
 # Login as admin
 - tapOn:
-    text: "99999 99999"
+    id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999999"
 - tapOn: "Send OTP"
 - tapOn:
-    text: "0 0 0 0 0 0"
+    id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
 - tapOn: "Verify OTP"
@@ -35,7 +36,7 @@ appId: com.capsulit.app
     index: 0
     text: "Order #.*"
 - waitForAnimationToEnd
-- assertVisible: "Order Details"
+- assertVisible: "Audit Order #.*"
 
 
 
@@ -45,3 +46,7 @@ appId: com.capsulit.app
 - scroll
 - tapOn: "Sign Out"
 - assertVisible: "Sign In / Login"
+
+
+
+
