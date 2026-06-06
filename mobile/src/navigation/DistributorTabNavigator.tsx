@@ -14,6 +14,7 @@ import PaymentsScreen from '../screens/distributor/PaymentsScreen';
 import LedgerScreen from '../screens/distributor/LedgerScreen';
 import ProfileScreen from '../screens/distributor/ProfileScreen';
 import CreditManagementScreen from '../screens/distributor/CreditManagementScreen';
+import PendingRetailersScreen from '../screens/distributor/PendingRetailersScreen';
 
 const Tab = createBottomTabNavigator();
 const CatalogStack = createStackNavigator();
@@ -56,6 +57,7 @@ function AccountStackScreen() {
       <AccountStack.Screen name="DistributorProfile" component={ProfileScreen} options={{ title: 'Wholesaler Profile' }} />
       <AccountStack.Screen name="CreditManagement" component={CreditManagementScreen} options={{ title: 'Retailer Credit Limits' }} />
       <AccountStack.Screen name="DistributorLedger" component={LedgerScreen} options={{ headerShown: false }} />
+      <AccountStack.Screen name="PendingRetailers" component={PendingRetailersScreen} options={{ headerShown: false }} />
     </AccountStack.Navigator>
   );
 }

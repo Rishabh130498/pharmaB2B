@@ -7,6 +7,7 @@ export interface User {
   mobile: string;
   role: string;
   accountStatus?: string; // PENDING, VERIFIED, REJECTED
+  profileComplete?: boolean;
 }
 
 interface AuthState {
@@ -18,6 +19,7 @@ interface AuthState {
   language: 'en' | 'hi';
   setAuth: (user: User, token: string, refreshToken: string) => void;
   updateUserStatus: (status: string) => void;
+  updateProfileComplete: (complete: boolean) => void;
   logout: () => void;
   refreshToken: () => Promise<string | null>;
   setLoading: (loading: boolean) => void;
@@ -52,6 +54,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const currentUser = get().user;
     if (currentUser) {
       const updated = { ...currentUser, accountStatus: status };
+      storageService.setUser(updated);
+      set({ user: updated });
+    }
+  },
+
+  updateProfileComplete: (complete: boolean) => {
+    const currentUser = get().user;
+    if (currentUser) {
+      const updated = { ...currentUser, profileComplete: complete };
       storageService.setUser(updated);
       set({ user: updated });
     }

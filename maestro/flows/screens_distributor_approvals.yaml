@@ -1,0 +1,44 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Distributor Approvals Flow
+# SOURCE: mobile/src/screens/distributor/PendingRetailersScreen.tsx
+# ─────────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+# 1. Login as Distributor (ends in 8)
+- runFlow: subflow_login_distributor.yaml
+
+# 2. Go to Manage -> Credit Limits -> Pending approvals
+- tapOn: "Manage"
+- tapOn: "💳 Manage Credit Limits"
+- assertVisible: "Review Pending Retailer Approvals"
+- tapOn:
+    id: "pending_approvals_banner"
+
+# 3. We should be on Pending Approvals page
+- assertVisible: "Pending Approvals"
+- assertVisible: "Udaipur Pharma Hub"
+
+# 4. View license document
+- tapOn:
+    id: "view_doc_button_ret_2"
+- assertVisible: "Drug License Document"
+- tapOn: "Close"
+
+# 5. Reject test (Cancel first)
+- tapOn:
+    id: "reject_button_ret_2"
+- assertVisible: "Reject Registration ❌"
+- tapOn: "Cancel"
+
+# 6. Approve the retailer
+- tapOn:
+    id: "approve_button_ret_2"
+- tapOn: "Approve"
+- assertVisible: "Approved! 🎉"
+- tapOn: "OK"
+
+# 7. List should now be empty
+- assertVisible: "All caught up! No pending retailer approvals."

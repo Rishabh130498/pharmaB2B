@@ -147,28 +147,36 @@ let mockRetailers = [
     mobile: '9876543210',
     gstin: '08AAAAA1111A1Z1',
     pincode: '313001',
+    address: '123, Main Road, Udaipur',
+    drugLicenseNo: 'DL-12345-RET',
+    drugLicenseUrl: '/uploads/retailers/ret_1/license.pdf',
     accountStatus: 'VERIFIED',
     drugLicenseStatus: 'VERIFIED',
     createdAt: new Date(Date.now() - 3600000 * 24 * 30).toISOString(),
     creditLimit: 30000,
     outstandingAmount: 1840,
     paymentTermDays: 15,
-    isBlocked: false
+    isBlocked: false,
+    profileComplete: true
   },
   {
     id: 'ret_2',
     storeName: 'Udaipur Pharma Hub',
     proprietorName: 'Amit Sharma',
     mobile: '9829012345',
-    gstin: '08BBBBB2222B2Z2',
+    gstin: '',
     pincode: '313002',
+    address: '456, Sector 4, Udaipur',
+    drugLicenseNo: 'DL-67890-RET',
+    drugLicenseUrl: '/uploads/retailers/ret_2/license.pdf',
     accountStatus: 'PENDING',
     drugLicenseStatus: 'PENDING',
     createdAt: new Date().toISOString(),
     creditLimit: 0,
     outstandingAmount: 0,
     paymentTermDays: 15,
-    isBlocked: false
+    isBlocked: false,
+    profileComplete: false
   }
 ];
 
@@ -329,20 +337,40 @@ export const apiService = {
       let data: any = { success: true };
 
       if (url === '/auth/otp/send') {
+        const normPhone = body.mobile.replace(/^\+91/, '').replace(/^91/, '').trim();
+        const ret = mockRetailers.find(x => x.mobile === normPhone);
+        if (ret && (ret.accountStatus === 'PENDING' || ret.accountStatus === 'REJECTED')) {
+          data = { success: false, error: { message: `Your account is ${ret.accountStatus}. Access is restricted.` } };
+          return { data, status: 403, statusText: 'Forbidden', headers: {}, config: config || {} } as AxiosResponse<T>;
+        }
         logger.info(`[CONSOLE SMS OTP MOCK] Verification Code: 123456 sent to ${body.mobile}`);
         data = { success: true, message: 'OTP sent to mobile successfully.' };
       } else if (url === '/auth/otp/verify') {
         const mobile = body.mobile || '9999999999';
+        const normPhone = mobile.replace(/^\+91/, '').replace(/^91/, '').trim();
         // Determine role mock mappings
         let role = 'RETAILER';
         let accountStatus = 'VERIFIED';
-        if (mobile.endsWith('9')) {
+        let profileComplete = true;
+
+        const ret = mockRetailers.find(x => x.mobile === normPhone);
+        if (ret) {
+          role = 'RETAILER';
+          accountStatus = ret.accountStatus;
+          profileComplete = ret.profileComplete ?? true;
+        } else if (normPhone.endsWith('9')) {
           role = 'ADMIN';
-        } else if (mobile.endsWith('8')) {
+        } else if (normPhone.endsWith('8')) {
           role = 'DISTRIBUTOR';
-        } else if (mobile.endsWith('7')) {
+        } else if (normPhone.endsWith('7')) {
           role = 'RETAILER';
           accountStatus = 'PENDING';
+          profileComplete = false;
+        }
+
+        if (accountStatus === 'PENDING' || accountStatus === 'REJECTED') {
+          data = { success: false, error: { message: `Your account status is ${accountStatus}. Access is restricted.` } };
+          return { data, status: 403, statusText: 'Forbidden', headers: {}, config: config || {} } as AxiosResponse<T>;
         }
 
         data = {
@@ -351,13 +379,47 @@ export const apiService = {
             token: 'jwt_mock_token_key_' + Date.now(),
             refreshToken: 'refresh_mock_token_key_' + Date.now(),
             user: {
-              id: 'usr_mock_' + mobile.slice(-4),
-              mobile,
+              id: ret ? ret.id : 'usr_mock_' + normPhone.slice(-4),
+              mobile: normPhone,
               role,
               accountStatus,
-              name: role === 'ADMIN' ? 'System Administrator' : role === 'DISTRIBUTOR' ? appConfig.wholesalerName : 'Aggarwal Chemist'
+              profileComplete,
+              name: role === 'ADMIN' ? 'System Administrator' : role === 'DISTRIBUTOR' ? appConfig.wholesalerName : (ret ? ret.proprietorName : 'Aggarwal Chemist')
             }
           }
+        };
+      } else if (url === '/retailer/register') {
+        const normPhone = body.mobile.replace(/^\+91/, '').replace(/^91/, '').trim();
+        const exists = mockRetailers.some(x => x.mobile === normPhone) || normPhone.endsWith('9') || normPhone.endsWith('8');
+        if (exists) {
+          data = { success: false, error: { message: 'Phone number already registered' } };
+          return { data, status: 400, statusText: 'Bad Request', headers: {}, config: config || {} } as AxiosResponse<T>;
+        }
+
+        const newRetailer = {
+          id: 'ret_' + Date.now(),
+          storeName: body.storeName,
+          proprietorName: body.ownerName,
+          mobile: normPhone,
+          gstin: '',
+          pincode: body.pincode,
+          address: body.address,
+          drugLicenseNo: body.drugLicenseNo,
+          drugLicenseUrl: body.drugLicenseUrl || '/uploads/retailers/temp/license.jpg',
+          accountStatus: 'PENDING',
+          drugLicenseStatus: 'PENDING',
+          createdAt: new Date().toISOString(),
+          creditLimit: 0,
+          outstandingAmount: 0,
+          paymentTermDays: 15,
+          isBlocked: false,
+          profileComplete: false
+        };
+        mockRetailers.push(newRetailer);
+        data = {
+          success: true,
+          data: newRetailer,
+          message: 'Registration successful! Awaiting distributor approval.'
         };
       } else if (url === '/retailer/signup') {
         data = {
@@ -482,6 +544,25 @@ export const apiService = {
         }
         console.log(`[PUSH NOTIFICATION] KYC Rejected: ${body.reason}`);
         data = { success: true, message: 'Retailer KYC rejected' };
+      } else if (url.startsWith('/distributor/retailer/') && url.endsWith('/approve')) {
+        const parts = url.split('/');
+        const id = parts[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.accountStatus = 'VERIFIED';
+          ret.drugLicenseStatus = 'VERIFIED';
+          ret.creditLimit = 30000;
+        }
+        data = { success: true, message: 'Retailer approved successfully' };
+      } else if (url.startsWith('/distributor/retailer/') && url.endsWith('/reject')) {
+        const parts = url.split('/');
+        const id = parts[3];
+        const ret = mockRetailers.find(x => x.id === id);
+        if (ret) {
+          ret.accountStatus = 'REJECTED';
+          ret.drugLicenseStatus = 'REJECTED';
+        }
+        data = { success: true, message: 'Retailer rejected successfully' };
       } else if (url === '/user/fcm-token') {
         data = { success: true, message: 'FCM Token registered successfully' };
       } else if (url === '/user/fcm-token/delete') {
@@ -515,6 +596,18 @@ export const apiService = {
         if (idx !== -1) {
           mockProducts[idx] = { ...mockProducts[idx], ...body };
         }
+      } else if (url === '/retailer/profile/complete') {
+        const activeUser = useAuthStore.getState().user;
+        if (activeUser) {
+          activeUser.profileComplete = true;
+        }
+        const ret = mockRetailers.find(x => x.mobile === activeUser?.mobile);
+        if (ret) {
+          ret.profileComplete = true;
+          ret.gstin = body.gstin;
+          ret.email = body.email;
+        }
+        data = { success: true, message: 'Profile completed successfully' };
       } else if (url.startsWith('/admin/retailer/') && url.endsWith('/credit-override')) {
         const parts = url.split('/');
         const id = parts[3];

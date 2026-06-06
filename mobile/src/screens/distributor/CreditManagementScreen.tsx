@@ -106,6 +106,15 @@ export default function CreditManagementScreen({ navigation }: any) {
           data={retailers}
           keyExtractor={(item) => item?.id || Math.random().toString()}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <TouchableOpacity
+              testID="pending_approvals_banner"
+              style={styles.pendingBanner}
+              onPress={() => navigation.navigate('PendingRetailers')}
+            >
+              <Text style={styles.pendingBannerText}>⏳ Review Pending Retailer Approvals</Text>
+            </TouchableOpacity>
+          }
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.headerRow}>
@@ -380,5 +389,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  pendingBanner: {
+    backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#fbbf24',
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingBannerText: {
+    color: '#fbbf24',
+    fontWeight: '750',
+    fontSize: 14,
   },
 });

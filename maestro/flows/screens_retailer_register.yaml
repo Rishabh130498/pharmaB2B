@@ -1,0 +1,61 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Registration Flow
+# SOURCE: mobile/src/screens/auth/RegisterScreen.tsx
+# ─────────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+- runFlow: subflow_logout.yaml
+
+# Tap register link on Login Screen
+- assertVisible: "New Retailer? Request Access Here"
+- tapOn:
+    id: "register_link"
+
+# Assert fields in Register screen are visible
+- assertVisible: "Join PharmaB2B 💊"
+- assertVisible: "Shop / Store Name *"
+- assertVisible: "Proprietor / Owner Name *"
+- assertVisible: "Phone Number *"
+
+# Form validation test: submit empty
+- tapOn: "Submit Registration"
+- assertVisible: "Store name is required"
+
+# Input details
+- tapOn:
+    id: "store_name_input"
+- inputText: "Test Pharmacy"
+
+- tapOn:
+    id: "owner_name_input"
+- inputText: "Test Owner"
+
+- tapOn:
+    id: "phone_input"
+- inputText: "8888888880"
+
+- tapOn:
+    id: "address_input"
+- inputText: "123, Shastri Circle, Udaipur"
+
+- tapOn:
+    id: "pincode_input"
+- inputText: "313001"
+
+- tapOn:
+    id: "license_number_input"
+- inputText: "DL-UDA-88888"
+
+# Document upload simulation
+- tapOn: "📤 Upload License File"
+- assertVisible: "📄 Change License File"
+
+# Submit form
+- tapOn: "Submit Registration"
+- assertVisible: "Registration Submitted! 🎉"
+- tapOn: "OK"
+
+# We should now be back on the Login screen
+- assertVisible: "Sign In / Login"

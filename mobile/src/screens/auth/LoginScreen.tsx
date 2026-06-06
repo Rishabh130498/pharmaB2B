@@ -108,6 +108,14 @@ export default function LoginScreen({ navigation }: any) {
               <Text style={styles.buttonText}>Send OTP</Text>
             )}
           </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="register_link"
+            style={styles.registerLink}
+            onPress={() => navigation.navigate('Register')}
+          >
+            <Text style={styles.registerLinkText}>New Retailer? Request Access Here</Text>
+          </TouchableOpacity>
         </View>
 
         <Text style={styles.versionFooter}>
@@ -237,6 +245,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  registerLink: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  registerLinkText: {
+    color: '#38bdf8',
+    fontSize: 14,
+    fontWeight: '600',
   },
   versionFooter: {
     fontSize: 12,

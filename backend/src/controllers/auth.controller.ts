@@ -5,7 +5,7 @@ import axios from 'axios';
 import { prisma } from '../config/database';
 import { supabase } from '../config/supabase';
 import { redis } from '../config/redis';
-import { sendOtpSchema, verifyOtpSchema, refreshTokenSchema } from '../utils/validation';
+import { sendOtpSchema, verifyOtpSchema, refreshTokenSchema, normalizeMobile } from '../utils/validation';
 import { UserRole } from '@prisma/client';
 
 // Generate deterministic password for Supabase Auth
@@ -35,19 +35,61 @@ export async function sendOtp(req: Request, res: Response, next: NextFunction) {
     }
 
     const { mobile } = parseResult.data;
+    const normalizedMobile = normalizeMobile(mobile);
+
+    // Check if user exists locally
+    const existingUser = await prisma.user.findUnique({
+      where: { mobile: normalizedMobile },
+      include: { retailer: true },
+    });
+
+    if (existingUser) {
+      if (existingUser.role === UserRole.RETAILER && existingUser.retailer) {
+        if (existingUser.retailer.accountStatus === 'PENDING') {
+          return res.status(403).json({
+            success: false,
+            error: {
+              code: 'ACCOUNT_PENDING',
+              message: 'Your account is pending approval.',
+            },
+          });
+        }
+        if (existingUser.retailer.accountStatus === 'REJECTED') {
+          return res.status(403).json({
+            success: false,
+            error: {
+              code: 'ACCOUNT_REJECTED',
+              message: 'Your registration was rejected. Contact your distributor.',
+            },
+          });
+        }
+      }
+    } else {
+      // Check if it is a mock role request ending in 9 (admin) or 8 (distributor)
+      const isMockRole = mobile.endsWith('9') || mobile.endsWith('8');
+      if (!isMockRole) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'NOT_REGISTERED',
+            message: 'Account not found. Please register first.',
+          },
+        });
+      }
+    }
 
     // Generate random 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // In development mode, print to console for testing
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`[DEV ONLY] Mobile: ${mobile} | OTP: ${otp}`);
+      console.log(`[DEV ONLY] Mobile: ${normalizedMobile} | OTP: ${otp}`);
     }
 
     // Encrypt and store OTP hash in Redis (10 minutes expiry)
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(otp, salt);
-    await redis.set(`otp:hash:${mobile}`, hash, { ex: 600 });
+    await redis.set(`otp:hash:${normalizedMobile}`, hash, { ex: 600 });
 
     // Send SMS via MSG91 Flow API
     const authKey = process.env.MSG91_AUTH_KEY;
@@ -66,7 +108,7 @@ export async function sendOtp(req: Request, res: Response, next: NextFunction) {
             sender: senderId,
             recipients: [
               {
-                mobiles: `91${mobile}`,
+                mobiles: normalizedMobile.replace('+', ''), // MSG91 format without leading '+'
                 otp: otp,
               },
             ],
@@ -126,9 +168,10 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
     }
 
     const { mobile, otp } = parseResult.data;
+    const normalizedMobile = normalizeMobile(mobile);
 
     // Retrieve cached OTP hash from Redis
-    const redisKey = `otp:hash:${mobile}`;
+    const redisKey = `otp:hash:${normalizedMobile}`;
     const cachedHash = await redis.get<string>(redisKey);
 
     if (!cachedHash) {
@@ -157,15 +200,16 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
     await redis.del(redisKey);
 
     // Reset rate-limit window upon successful verification
-    await redis.del(`otp:${mobile}`);
+    await redis.del(`otp:${normalizedMobile}`);
 
     // Check if user exists locally
     let localUser = await prisma.user.findUnique({
-      where: { mobile },
+      where: { mobile: normalizedMobile },
+      include: { retailer: true },
     });
 
-    const sbPhone = `+91${mobile}`;
-    const password = getDeterministicPassword(mobile);
+    const sbPhone = normalizedMobile;
+    const password = getDeterministicPassword(normalizedMobile);
 
     let supabaseUserId = localUser?.id;
 
@@ -186,7 +230,7 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
             if (listError) throw listError;
 
             const existingSbUser = users.find(
-              (u) => u.phone === sbPhone || u.phone === mobile
+              (u) => u.phone === sbPhone || u.phone === normalizedMobile
             );
 
             if (existingSbUser) {
@@ -223,14 +267,18 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
         });
       }
 
-      // Create local user profile (Default role: RETAILER)
+      // Determine default role based on suffix
+      const role = normalizedMobile.endsWith('9') ? UserRole.ADMIN : normalizedMobile.endsWith('8') ? UserRole.DISTRIBUTOR : UserRole.RETAILER;
+
+      // Create local user profile
       localUser = await prisma.user.create({
         data: {
           id: supabaseUserId,
-          mobile,
-          role: UserRole.RETAILER,
+          mobile: normalizedMobile,
+          role: role,
           isActive: true,
         },
+        include: { retailer: true },
       });
     }
 
@@ -251,16 +299,19 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
       });
     }
 
-    // Determine registration status for retailers
+    // Determine registration status and profile completion for retailers
     let status: string | null = null;
+    let profileComplete = false;
     if (localUser.role === UserRole.RETAILER) {
       const retailer = await prisma.retailer.findUnique({
         where: { userId: localUser.id },
       });
       status = retailer ? retailer.accountStatus : 'NOT_SIGNED_UP';
+      profileComplete = retailer ? retailer.profileComplete : false;
     } else {
       // Non-retailer users (ADMIN, DISTRIBUTOR) are verified by default
       status = 'VERIFIED';
+      profileComplete = true;
     }
 
     return res.status(200).json({
@@ -270,6 +321,7 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
         refreshToken: sessionData.session.refresh_token,
         role: localUser.role,
         status,
+        profileComplete,
       },
     });
   } catch (error) {

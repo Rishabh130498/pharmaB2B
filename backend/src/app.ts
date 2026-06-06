@@ -12,9 +12,14 @@ import webhookRoutes from './routes/webhook.routes';
 import userRoutes from './routes/user.routes';
 import uploadRoutes from './routes/upload.routes';
 
+import path from 'path';
+
 dotenv.config();
 
 const app = express();
+
+// Serve static uploads folder
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // Security and standard Express middleware
 app.use(helmet());

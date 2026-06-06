@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.11] (Mobile) / [1.0.4] (Backend) - 2026-06-06
+
+### Added
+- **Minimal Retailer Signup Form**: Integrated a 7-field registration layout ([RegisterScreen.tsx](file:///d:/Projects/antigravity/pharmaB2B/mobile/src/screens/auth/RegisterScreen.tsx)) with custom document attachment simulation.
+- **Distributor Review Dashboard**: Created [PendingRetailersScreen.tsx](file:///d:/Projects/antigravity/pharmaB2B/mobile/src/screens/distributor/PendingRetailersScreen.tsx) to list pending pharmacy access requests with simulated file viewer.
+- **Deferred Profile Completion popup**: Added a modal popup in [RetailerTabNavigator.tsx](file:///d:/Projects/antigravity/pharmaB2B/mobile/src/navigation/RetailerTabNavigator.tsx) to collect profile email/GST fields upon first post-approval login.
+- **Mock Service Interceptors**: Extended mobile API client interceptors in [client.ts](file:///d:/Projects/antigravity/pharmaB2B/mobile/src/api/client.ts) to simulate registration verification blocks, approvals/rejections, and profile completions offline.
+- **Backend Integration Tests & E2E Flows**: Added a backend integration test suite ([onboarding.test.ts](file:///d:/Projects/antigravity/pharmaB2B/backend/tests/onboarding.test.ts)) and three E2E Maestro flows verifying registration, review, and completion stages.
+
 ## [1.0.10] (Mobile) - 2026-06-06
 
 ### Added

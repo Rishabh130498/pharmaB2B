@@ -4,7 +4,7 @@ import { prisma } from '../config/database';
 import { generateInvoice } from '../services/invoice.service';
 import { sendPushNotification } from '../services/notification.service';
 import { DistributorRequest } from '../middleware/distributorGuard';
-import { OrderStatus, PaymentMethod, PaymentStatus, TransactionType, UserRole } from '@prisma/client';
+import { OrderStatus, PaymentMethod, PaymentStatus, TransactionType, UserRole, AccountStatus } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 
 // Product input validation schema
@@ -675,6 +675,161 @@ export async function recordManualPayment(req: DistributorRequest, res: Response
     return res.status(200).json({
       success: true,
       message: 'Payment recorded successfully, order marked as paid.',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Approve pending retailer registration
+ */
+export async function approveRetailer(req: DistributorRequest, res: Response, next: NextFunction) {
+  try {
+    const distributorId = req.distributorId;
+    const retailerId = req.params.id;
+
+    if (!distributorId) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Distributor user required' },
+      });
+    }
+
+    // Verify mapping exists
+    const mapping = await prisma.retailerDistributorMapping.findFirst({
+      where: { retailerId, distributorId },
+    });
+
+    if (!mapping) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Retailer mapping not found' },
+      });
+    }
+
+    const retailer = await prisma.retailer.findUnique({
+      where: { id: retailerId },
+    });
+
+    if (!retailer) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Retailer not found' },
+      });
+    }
+
+    // Update retailer to verified and set user as active
+    await prisma.$transaction(async (tx) => {
+      await tx.retailer.update({
+        where: { id: retailerId },
+        data: {
+          accountStatus: AccountStatus.VERIFIED,
+          drugLicenseStatus: AccountStatus.VERIFIED,
+        },
+      });
+
+      await tx.user.update({
+        where: { id: retailer.userId },
+        data: { isActive: true },
+      });
+
+      // Give default credit limit of 30,000 on approval
+      await tx.retailerCreditLimit.upsert({
+        where: { retailerId },
+        update: { creditLimit: new Prisma.Decimal(30000) },
+        create: {
+          retailerId,
+          creditLimit: new Prisma.Decimal(30000),
+          paymentTermDays: 15,
+          isBlocked: false,
+        },
+      });
+    });
+
+    // Send mock SMS log & notification
+    console.log(`[SMS MOCK] Sent approval message to +91${retailer.userId}: "Your account has been approved by the distributor. You can now log in!"`);
+    try {
+      await sendPushNotification(
+        retailer.userId,
+        'Account Approved 🎉',
+        'Your registration request has been approved by the distributor. Welcome to the platform!',
+        { status: 'VERIFIED' }
+      );
+    } catch (pushErr: any) {
+      console.warn('Push notification dispatch failed:', pushErr.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Retailer registration approved successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Reject pending retailer registration
+ */
+export async function rejectRetailer(req: DistributorRequest, res: Response, next: NextFunction) {
+  try {
+    const distributorId = req.distributorId;
+    const retailerId = req.params.id;
+    const { reason } = req.body;
+
+    if (!distributorId) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Distributor user required' },
+      });
+    }
+
+    // Verify mapping exists
+    const mapping = await prisma.retailerDistributorMapping.findFirst({
+      where: { retailerId, distributorId },
+    });
+
+    if (!mapping) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Retailer mapping not found' },
+      });
+    }
+
+    const retailer = await prisma.retailer.findUnique({
+      where: { id: retailerId },
+    });
+
+    if (!retailer) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Retailer not found' },
+      });
+    }
+
+    // Update status to rejected
+    await prisma.$transaction(async (tx) => {
+      await tx.retailer.update({
+        where: { id: retailerId },
+        data: {
+          accountStatus: AccountStatus.REJECTED,
+          drugLicenseStatus: AccountStatus.REJECTED,
+          drugLicenseRejectReason: reason || 'Documents did not meet compliance requirements.',
+        },
+      });
+
+      await tx.user.update({
+        where: { id: retailer.userId },
+        data: { isActive: false },
+      });
+    });
+
+    console.log(`[SMS MOCK] Sent rejection message to Retailer ${retailerId}. Reason: ${reason}`);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Retailer registration rejected successfully.',
     });
   } catch (error) {
     next(error);

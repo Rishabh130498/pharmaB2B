@@ -9,6 +9,8 @@ import {
   setRetailerCredit,
   getRetailerLedger,
   recordManualPayment,
+  approveRetailer,
+  rejectRetailer,
 } from '../controllers/distributor.controller';
 import { authMiddleware } from '../middleware/auth';
 import { distributorGuard } from '../middleware/distributorGuard';
@@ -32,6 +34,8 @@ router.put('/order/:id/status', updateOrderStatus);
 // Retailer credit and ledger routes
 router.put('/retailer/:id/credit', setRetailerCredit);
 router.get('/retailer/:id/ledger', getRetailerLedger);
+router.post('/retailer/:id/approve', approveRetailer);
+router.post('/retailer/:id/reject', rejectRetailer);
 
 // Manual payment log route
 router.post('/payment/manual', recordManualPayment);

@@ -1,10 +1,13 @@
 import { Response, NextFunction } from 'express';
 import { z } from 'zod';
+import crypto from 'crypto';
 import { prisma } from '../config/database';
 import { redis } from '../config/redis';
 import { verifyGstin } from '../services/gst.service';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { AccountStatus, Prisma } from '@prisma/client';
+import { normalizeMobile } from '../utils/validation';
+import { UploadService } from '../services/upload.service';
 
 // Signup validation schema
 const signupBodySchema = z.object({
@@ -343,6 +346,215 @@ export async function getLedger(req: AuthenticatedRequest, res: Response, next: 
     return res.status(200).json({
       success: true,
       data: ledgers,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Minimal registration form validation schema
+const registerBodySchema = z.object({
+  storeName: z.string().min(2, 'Store name must be between 2 and 100 characters').max(100),
+  proprietorName: z.string().min(2, 'Proprietor name must be between 2 and 100 characters').max(100),
+  mobile: z.string().regex(/^(?:\+91|91)?[6-9]\d{9}$/, 'Invalid Indian mobile number'),
+  address: z.string().min(10, 'Address must be between 10 and 300 characters').max(300),
+  pincode: z.string().regex(/^313\d{3}$/, 'Pincode must be a valid Udaipur series code (starts with 313)'),
+  drugLicenseNo: z.string().min(5, 'Drug license number is too short').max(50),
+  drugLicenseFile: z.object({
+    filename: z.string().min(1, 'Filename is required'),
+    base64: z.string().min(1, 'Base64 data is required'),
+  }),
+});
+
+/**
+ * Public endpoint to request platform access via a minimal registration form
+ */
+export async function register(req: any, res: Response, next: NextFunction) {
+  try {
+    const parseResult = registerBodySchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: parseResult.error.errors[0].message,
+        },
+      });
+    }
+
+    const { storeName, proprietorName, mobile, address, pincode, drugLicenseNo, drugLicenseFile } = parseResult.data;
+    const normalizedMobile = normalizeMobile(mobile);
+
+    // 1. Check if phone number is unique across all roles
+    const existingUser = await prisma.user.findUnique({
+      where: { mobile: normalizedMobile },
+    });
+
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'MOBILE_EXISTS',
+          message: 'This mobile number is already registered.',
+        },
+      });
+    }
+
+    // 2. Generate a temporary UUID for user creation
+    const tempUserId = crypto.randomUUID();
+
+    // 3. Save file using uploadService.saveFile()
+    let relativeFilePath: string;
+    try {
+      relativeFilePath = await UploadService.saveFile(tempUserId, drugLicenseFile);
+    } catch (uploadError: any) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'UPLOAD_FAILED',
+          message: uploadError.message || 'Failed to save drug license document.',
+        },
+      });
+    }
+
+    // 4. Create User and Retailer in a transaction
+    const result = await prisma.$transaction(async (tx) => {
+      // 4.1 Create inactive user
+      const user = await tx.user.create({
+        data: {
+          id: tempUserId,
+          mobile: normalizedMobile,
+          role: 'RETAILER',
+          isActive: false,
+        },
+      });
+
+      // 4.2 Create Retailer
+      const retailer = await tx.retailer.create({
+        data: {
+          userId: user.id,
+          storeName,
+          proprietorName,
+          address,
+          pincode,
+          drugLicenseUrl: relativeFilePath,
+          drugLicenseRejectReason: null,
+          accountStatus: 'PENDING',
+          profileComplete: false,
+        },
+      });
+
+      // 4.3 Auto-assign to distributor ID "1" (single distributor mode)
+      await tx.retailerDistributorMapping.create({
+        data: {
+          retailerId: retailer.id,
+          distributorId: '1',
+          isDefault: true,
+          isActive: true,
+        },
+      });
+
+      // 4.4 Initialize credit limit to 0
+      await tx.retailerCreditLimit.create({
+        data: {
+          retailerId: retailer.id,
+          creditLimit: 0,
+          paymentTermDays: 15,
+          isBlocked: false,
+        },
+      });
+
+      return retailer;
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        status: result.accountStatus,
+        message: 'Registration submitted successfully. Pending distributor verification.',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Complete Profile schema
+const completeProfileSchema = z.object({
+  email: z.string().email('Invalid email address format'),
+  gstin: z.string().length(15, 'GSTIN must be exactly 15 characters long'),
+  gstCertificateFile: z.object({
+    filename: z.string().min(1, 'Filename is required'),
+    base64: z.string().min(1, 'Base64 data is required'),
+  }).optional(),
+});
+
+/**
+ * Endpoint for a verified retailer to complete their profile (Email, GST, GST Certificate)
+ */
+export async function completeProfile(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'User not authenticated' },
+      });
+    }
+
+    const parseResult = completeProfileSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: parseResult.error.errors[0].message,
+        },
+      });
+    }
+
+    const { email, gstin, gstCertificateFile } = parseResult.data;
+
+    const retailer = await prisma.retailer.findUnique({
+      where: { userId: user.id },
+    });
+
+    if (!retailer) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'PROFILE_NOT_FOUND', message: 'Retailer profile not found' },
+      });
+    }
+
+    let gstCertificateUrl: string | null = null;
+    if (gstCertificateFile) {
+      try {
+        gstCertificateUrl = await UploadService.saveFile(retailer.userId, gstCertificateFile);
+      } catch (uploadError: any) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'UPLOAD_FAILED',
+            message: uploadError.message || 'Failed to save GST certificate document.',
+          },
+        });
+      }
+    }
+
+    // Update retailer profile
+    await prisma.retailer.update({
+      where: { id: retailer.id },
+      data: {
+        email,
+        gstin,
+        gstCertificateUrl,
+        profileComplete: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Retailer profile completed successfully.',
     });
   } catch (error) {
     next(error);

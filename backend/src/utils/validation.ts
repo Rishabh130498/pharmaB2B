@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-export const mobileSchema = z.string().regex(/^[6-9]\d{9}$/, "Mobile number must be a valid 10-digit number starting with 6-9");
+export const mobileSchema = z.string().regex(/^(?:\+91|91)?[6-9]\d{9}$/, "Mobile number must be a valid Indian number (e.g., +919876543210 or 9876543210)");
+
+export const normalizeMobile = (mobile: string): string => {
+  if (mobile.startsWith('+91')) return mobile;
+  if (mobile.startsWith('91') && mobile.length === 12) return `+${mobile}`;
+  return `+91${mobile}`;
+};
 
 export const otpSchema = z.string().regex(/^\d{6}$/, "OTP must be exactly 6 digits");
 

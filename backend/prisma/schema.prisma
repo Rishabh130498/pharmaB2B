@@ -76,13 +76,16 @@ model Retailer {
   legalName               String?       @map("legal_name")
   address                 String
   pincode                 String        // Udaipur: 31xxxx
-  gstin                   String        // 15-digit GSTIN
+  gstin                   String?       // 15-digit GSTIN (optional on registration, deferred)
+  email                   String?       // Email for invoice delivery
+  gstCertificateUrl       String?       @map("gst_certificate_url")
   drugLicenseUrl          String?       @map("drug_license_url")
   drugLicenseStatus       AccountStatus @default(PENDING) @map("drug_license_status")
   drugLicenseRejectReason String?       @map("drug_license_reject_reason")
   bankAccount             String?       @map("bank_account")
   upiId                   String?       @map("upi_id")
   accountStatus           AccountStatus @default(PENDING) @map("account_status")
+  profileComplete         Boolean       @default(false) @map("profile_complete")
   verifiedBy              String?       @map("verified_by")
   verifiedAt              DateTime?     @map("verified_at")
   createdAt               DateTime      @default(now()) @map("created_at")

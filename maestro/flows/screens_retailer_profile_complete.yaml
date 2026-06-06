@@ -1,0 +1,75 @@
+appId: com.capsulit.app
+---
+# ─────────────────────────────────────────────────────
+# FLOW: Retailer Profile Completion Modal
+# SOURCE: mobile/src/navigation/RetailerTabNavigator.tsx
+# ─────────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+- runFlow: subflow_logout.yaml
+
+# 1. Login with a profileComplete = false retailer (e.g. phone ending in 7)
+- assertVisible: "Sign In / Login"
+- tapOn:
+    id: "mobile_input"
+- eraseText: 20
+- inputText: "9999999997"
+- tapOn: "Send OTP"
+- assertVisible: "Enter 6-Digit Code"
+- tapOn:
+    id: "otp_input"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+# 2. Should see Complete Your Profile Modal
+- assertVisible: "Complete Your Profile 📋"
+- assertVisible: "Email Address *"
+- assertVisible: "GST Number *"
+
+# 3. Try to skip
+- tapOn:
+    id: "popup_skip_button"
+- assertNotVisible: "Complete Your Profile 📋"
+
+# 4. Log out and log back in to verify it shows up again if not saved
+- tapOn: "Account"
+- tapOn: "Sign Out"
+
+- assertVisible: "Sign In / Login"
+- tapOn:
+    id: "mobile_input"
+- eraseText: 20
+- inputText: "9999999997"
+- tapOn: "Send OTP"
+- assertVisible: "Enter 6-Digit Code"
+- tapOn:
+    id: "otp_input"
+- eraseText: 20
+- inputText: "123456"
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"
+
+- assertVisible: "Complete Your Profile 📋"
+
+# 5. Fill and save profile
+- tapOn:
+    id: "popup_email_input"
+- inputText: "newstore@gmail.com"
+
+- tapOn:
+    id: "popup_gst_input"
+- inputText: "08AAAAA1111A1Z1"
+
+- tapOn:
+    id: "popup_gst_file_button"
+- assertVisible: "📄 Certificate Attached"
+
+- tapOn:
+    id: "popup_submit_button"
+- assertVisible: "Success 🎉"
+- tapOn: "OK"
+
+# Modal should disappear
+- assertNotVisible: "Complete Your Profile 📋"

@@ -1,10 +1,13 @@
 import { Router } from 'express';
-import { signup, getProfile, getCatalog, getLedger } from '../controllers/retailer.controller';
+import { signup, getProfile, getCatalog, getLedger, register, completeProfile } from '../controllers/retailer.controller';
 import { authMiddleware } from '../middleware/auth';
 import { roleGuard } from '../middleware/roleGuard';
 import { retailerStatusMiddleware } from '../middleware/retailerStatus';
 
 const router = Router();
+
+// Public Retailer Registration Route (before authMiddleware)
+router.post('/register', register);
 
 // Apply authentication, role guards, and account status middlewares to all retailer endpoints
 router.use(authMiddleware);
@@ -22,5 +25,8 @@ router.get('/ledger', getLedger);
 
 // Retailer Catalog Route
 router.get('/catalog', getCatalog);
+
+// Complete Profile Route
+router.put('/profile/complete', completeProfile);
 
 export default router;
