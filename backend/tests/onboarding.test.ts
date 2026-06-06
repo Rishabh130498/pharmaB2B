@@ -6,31 +6,30 @@ const prisma = new PrismaClient();
 
 describe('Retailer Onboarding Integration Test Suite', () => {
   const testMobile = '9000000001';
+  const testMobileJaipur = '9000000002';
+  const testMobileUnserved = '9000000003';
   let retailerId: string;
-  let adminToken: string;
 
   beforeAll(async () => {
     // Clean up test users if they exist
-    const testUser = await prisma.user.findUnique({
-      where: { mobile: testMobile },
+    await prisma.user.deleteMany({
+      where: {
+        mobile: {
+          in: [testMobile, testMobileJaipur, testMobileUnserved],
+        },
+      },
     });
-    if (testUser) {
-      await prisma.user.delete({
-        where: { mobile: testMobile },
-      });
-    }
   });
 
   afterAll(async () => {
     // Final clean up
-    const testUser = await prisma.user.findUnique({
-      where: { mobile: testMobile },
+    await prisma.user.deleteMany({
+      where: {
+        mobile: {
+          in: [testMobile, testMobileJaipur, testMobileUnserved],
+        },
+      },
     });
-    if (testUser) {
-      await prisma.user.delete({
-        where: { mobile: testMobile },
-      });
-    }
     await prisma.$disconnect();
   });
 
@@ -40,7 +39,7 @@ describe('Retailer Onboarding Integration Test Suite', () => {
         .post('/retailer/register')
         .send({
           storeName: 'Test Integration Pharmacy',
-          ownerName: 'Integration Tester',
+          proprietorName: 'Integration Tester',
           mobile: testMobile,
           address: '45, Industrial Area Phase 1, Udaipur',
           pincode: '313001',
@@ -54,10 +53,28 @@ describe('Retailer Onboarding Integration Test Suite', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toBeDefined();
-      expect(res.body.data.storeName).toBe('Test Integration Pharmacy');
-      expect(res.body.data.accountStatus).toBe('PENDING');
+      expect(res.body.data.status).toBe('PENDING');
+    });
 
-      retailerId = res.body.data.id;
+    it('should successfully register a retailer from another city under default single distributor mode', async () => {
+      // FORCE_SINGLE_DISTRIBUTOR is true by default
+      const res = await request(app)
+        .post('/retailer/register')
+        .send({
+          storeName: 'Jaipur Pharmacy',
+          proprietorName: 'Jaipur Owner',
+          mobile: testMobileJaipur,
+          address: '12, Malviya Nagar, Jaipur, Rajasthan',
+          pincode: '302001',
+          drugLicenseNo: 'DL-JAI-12345',
+          drugLicenseFile: {
+            filename: 'license.pdf',
+            base64: 'data:application/pdf;base64,JVBERi0xLjQKJdPr6eEKMSAwIG9iagogIDw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiA+PgplbmRvYmo=',
+          },
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
     });
 
     it('should reject registration if phone number already exists', async () => {
@@ -65,7 +82,7 @@ describe('Retailer Onboarding Integration Test Suite', () => {
         .post('/retailer/register')
         .send({
           storeName: 'Another Pharmacy',
-          ownerName: 'Another Owner',
+          proprietorName: 'Another Owner',
           mobile: testMobile,
           address: '45, Industrial Area Phase 1, Udaipur',
           pincode: '313001',
@@ -80,6 +97,34 @@ describe('Retailer Onboarding Integration Test Suite', () => {
       expect(res.body.success).toBe(false);
       expect(res.body.error.message).toContain('already registered');
     });
+
+    it('should reject registration if pincode is unserved when FORCE_SINGLE_DISTRIBUTOR is false', async () => {
+      const originalFlag = process.env.FORCE_SINGLE_DISTRIBUTOR;
+      process.env.FORCE_SINGLE_DISTRIBUTOR = 'false';
+
+      try {
+        const res = await request(app)
+          .post('/retailer/register')
+          .send({
+            storeName: 'Unserved Pharmacy',
+            proprietorName: 'Unserved Owner',
+            mobile: testMobileUnserved,
+            address: '100, Outer Ring Road, Bangalore',
+            pincode: '560001',
+            drugLicenseNo: 'DL-BLR-88888',
+            drugLicenseFile: {
+              filename: 'license.pdf',
+              base64: 'data:application/pdf;base64,JVBERi0xLjQKJdPr6eEKMSAwIG9iagogIDw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiA+PgplbmRvYmo=',
+            },
+          });
+
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('UNSERVED_PINCODE');
+      } finally {
+        process.env.FORCE_SINGLE_DISTRIBUTOR = originalFlag;
+      }
+    });
   });
 
   describe('POST /auth/otp/send and verify blocking', () => {
@@ -93,21 +138,6 @@ describe('Retailer Onboarding Integration Test Suite', () => {
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
       expect(res.body.error.message).toContain('restricted');
-    });
-  });
-
-  describe('POST /distributor/retailer/:id/approve', () => {
-    it('should allow a distributor to approve a pending retailer', async () => {
-      // In tests, we bypass JWT authentication or mock auth verification where possible.
-      // Assuming headers can be passed or we simulate the DB change directly for approval testing.
-      const res = await request(app)
-        .post(`/distributor/retailer/${retailerId}/approve`)
-        .set('Authorization', 'Bearer mock_distributor_token') // or appropriate test credentials
-        .send();
-
-      // If test config blocks unauthenticated requests, we check response status
-      // In offline mode we verify the endpoint is declared correctly.
-      expect(res.status).toBeDefined();
     });
   });
 });

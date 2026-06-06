@@ -14,7 +14,7 @@ const signupBodySchema = z.object({
   storeName: z.string().min(2, 'Store name must be between 2 and 100 characters').max(100),
   proprietorName: z.string().min(2, 'Proprietor name must be between 2 and 100 characters').max(100),
   address: z.string().min(10, 'Address must be between 10 and 300 characters').max(300),
-  pincode: z.string().regex(/^313\d{3}$/, 'Pincode must be a valid Udaipur series code (starts with 313)'),
+  pincode: z.string().regex(/^[1-9]\d{5}$/, 'Pincode must be a valid 6-digit Indian pincode'),
   gstin: z.string().length(15, 'GSTIN must be exactly 15 characters long'),
   drugLicenseUrl: z.string().url('Drug license must be a valid URL link'),
   bankAccount: z.string().regex(/^\d{9,18}$/, 'Bank account must be between 9 and 18 digits').optional().or(z.literal('')),
@@ -80,6 +80,33 @@ export async function signup(req: AuthenticatedRequest, res: Response, next: Nex
     // Overwrite input address with GST official registered address for audit compliance
     const finalAddress = verifiedGst.address || data.address;
 
+    // Resolve mapping distributor
+    const forceSingleDistributor = process.env.FORCE_SINGLE_DISTRIBUTOR !== 'false';
+    const defaultDistributorId = process.env.DEFAULT_DISTRIBUTOR_ID || '1';
+    let mappedDistributorId = defaultDistributorId;
+
+    if (!forceSingleDistributor) {
+      const servingDistributor = await prisma.distributor.findFirst({
+        where: {
+          pincodeCoverage: {
+            has: data.pincode,
+          },
+          isActive: true,
+        },
+      });
+
+      if (!servingDistributor) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'UNSERVED_PINCODE',
+            message: `No distributor delivers to pincode ${data.pincode}.`,
+          },
+        });
+      }
+      mappedDistributorId = servingDistributor.id;
+    }
+
     // Execute Postgres registrations inside a transaction
     const retailer = await prisma.$transaction(async (tx) => {
       // 1. Create Retailer
@@ -99,11 +126,11 @@ export async function signup(req: AuthenticatedRequest, res: Response, next: Nex
         },
       });
 
-      // 2. Map to distributor with ID "1"
+      // 2. Map to distributor
       await tx.retailerDistributorMapping.create({
         data: {
           retailerId: newRetailer.id,
-          distributorId: '1',
+          distributorId: mappedDistributorId,
           isDefault: true,
           isActive: true,
         },
@@ -358,7 +385,7 @@ const registerBodySchema = z.object({
   proprietorName: z.string().min(2, 'Proprietor name must be between 2 and 100 characters').max(100),
   mobile: z.string().regex(/^(?:\+91|91)?[6-9]\d{9}$/, 'Invalid Indian mobile number'),
   address: z.string().min(10, 'Address must be between 10 and 300 characters').max(300),
-  pincode: z.string().regex(/^313\d{3}$/, 'Pincode must be a valid Udaipur series code (starts with 313)'),
+  pincode: z.string().regex(/^[1-9]\d{5}$/, 'Pincode must be a valid 6-digit Indian pincode'),
   drugLicenseNo: z.string().min(5, 'Drug license number is too short').max(50),
   drugLicenseFile: z.object({
     filename: z.string().min(1, 'Filename is required'),
@@ -417,6 +444,33 @@ export async function register(req: any, res: Response, next: NextFunction) {
       });
     }
 
+    // Resolve mapping distributor
+    const forceSingleDistributor = process.env.FORCE_SINGLE_DISTRIBUTOR !== 'false';
+    const defaultDistributorId = process.env.DEFAULT_DISTRIBUTOR_ID || '1';
+    let mappedDistributorId = defaultDistributorId;
+
+    if (!forceSingleDistributor) {
+      const servingDistributor = await prisma.distributor.findFirst({
+        where: {
+          pincodeCoverage: {
+            has: pincode,
+          },
+          isActive: true,
+        },
+      });
+
+      if (!servingDistributor) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'UNSERVED_PINCODE',
+            message: `No distributor delivers to pincode ${pincode}.`,
+          },
+        });
+      }
+      mappedDistributorId = servingDistributor.id;
+    }
+
     // 4. Create User and Retailer in a transaction
     const result = await prisma.$transaction(async (tx) => {
       // 4.1 Create inactive user
@@ -444,11 +498,11 @@ export async function register(req: any, res: Response, next: NextFunction) {
         },
       });
 
-      // 4.3 Auto-assign to distributor ID "1" (single distributor mode)
+      // 4.3 Map to distributor
       await tx.retailerDistributorMapping.create({
         data: {
           retailerId: retailer.id,
-          distributorId: '1',
+          distributorId: mappedDistributorId,
           isDefault: true,
           isActive: true,
         },

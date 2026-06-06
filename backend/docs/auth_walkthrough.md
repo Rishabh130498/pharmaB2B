@@ -17,6 +17,6 @@ The complete authentication module for the B2B Pharma Platform has been successf
 - **[redis.ts](file:///d:/Projects/Antigravity%20App/pharmaB2B/backend/src/config/redis.ts)**: Upstash Redis REST HTTP client setup.
 
 ### Utilities & Custom Middlewares
-- **[validation.ts](file:///d:/Projects/Antigravity%20App/pharmaB2B/backend/src/utils/validation.ts)**: Strict Zod schemas validating phone inputs (Indian 10-digit format starting with 6-9), Udaipur local pincodes (`313001-313099`), GSTIN (15 chars), OTP length, and refresh tokens.
+- **[validation.ts](file:///d:/Projects/Antigravity%20App/pharmaB2B/backend/src/utils/validation.ts)**: Strict Zod schemas validating phone inputs (Indian 10-digit format starting with 6-9), standard Indian 6-digit pincodes, GSTIN (15 chars), OTP length, and refresh tokens.
 - **[rateLimit.ts](file:///d:/Projects/Anti
 <truncated 2002 bytes>

@@ -194,13 +194,13 @@ export default function RegisterScreen({ navigation }: any) {
             name="pincode"
             rules={{
               required: 'Pincode is required',
-              pattern: { value: /^313\d{3}$/, message: 'Must be a Udaipur pin (starts with 313)' },
+              pattern: { value: /^[1-9]\d{5}$/, message: 'Must be a valid 6-digit Indian pincode' },
             }}
             render={({ field: { onChange, onBlur, value } }) => (
               <TextInput
                 testID="pincode_input"
                 style={styles.input}
-                placeholder="313001"
+                placeholder="e.g. 302001"
                 placeholderTextColor="#64748b"
                 keyboardType="numeric"
                 maxLength={6}

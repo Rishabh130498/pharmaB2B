@@ -23,10 +23,7 @@ export const signupSchema = z.object({
   storeName: z.string().min(1, "Store name is required"),
   proprietorName: z.string().min(1, "Proprietor name is required"),
   address: z.string().min(1, "Address is required"),
-  pincode: z.string().regex(/^3130\d{2}$/, "Pincode must start with 3130").refine((val) => {
-    const lastTwo = parseInt(val.substring(4), 10);
-    return lastTwo >= 1 && lastTwo <= 99;
-  }, "Pincode must be in the Udaipur range (313001-313099)"),
+  pincode: z.string().regex(/^[1-9]\d{5}$/, "Pincode must be a valid 6-digit Indian pincode"),
   gstin: z.string().length(15, "GSTIN must be exactly 15 characters long"),
   bankAccount: z.string().optional(),
   upiId: z.string().optional(),
