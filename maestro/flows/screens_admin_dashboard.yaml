@@ -19,11 +19,14 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999999"
+- hideKeyboard
 - tapOn: "Send OTP"
+- assertVisible: "Enter 6-Digit Code"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -32,10 +35,12 @@ appId: com.capsulit.app
 - assertVisible: "Key Performance Indicators"
 - assertVisible: "Total Retailers"
 - assertVisible: "Pending KYC"
-- scrollUntilVisible:
-    element:
-      text: "Monthly Revenue"
-    direction: RIGHT
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
 - assertVisible: "Monthly Revenue"
 - assertVisible: "Administrative Functions"
 - assertVisible: "Retailer Directory"

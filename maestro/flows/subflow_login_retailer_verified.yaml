@@ -1,0 +1,17 @@
+appId: com.capsulit.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Sign In / Login"
+- tapOn:
+    id: "mobile_input"
+- inputText: "9876543210"
+- hideKeyboard
+- tapOn: "Send OTP"
+- assertVisible: "Enter 6-Digit Code"
+- tapOn:
+    id: "otp_input"
+- inputText: "123456"
+- hideKeyboard
+- tapOn: "Verify OTP"
+- tapOn: "Verify & Proceed"

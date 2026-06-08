@@ -11,18 +11,7 @@ appId: com.capsulit.app
     clearState: true
 - runFlow: subflow_logout.yaml
 
-# Login as distributor
-- tapOn:
-    id: "mobile_input"
-- eraseText: 20
-- inputText: "9999999998"
-- tapOn: "Send OTP"
-- tapOn:
-    id: "otp_input"
-- eraseText: 20
-- inputText: "123456"
-- tapOn: "Verify OTP"
-- tapOn: "Verify & Proceed"
+- runFlow: subflow_login_distributor.yaml
 - assertVisible: "Inventory Manager"
 
 # Navigate to Ledger via Payments tab → View Ledger Audit button

@@ -2,6 +2,18 @@ appId: com.capsulit.app
 ---
 # Optional steps to clean up logged-in state without failing
 - tapOn:
+    text: "← Back"
+    optional: true
+- tapOn:
+    text: "← Back"
+    optional: true
+- tapOn:
+    text: "Back"
+    optional: true
+- tapOn:
+    text: "Sign In / Login"
+    optional: true
+- tapOn:
     text: "← Edit Number"
     optional: true
 - tapOn:
@@ -17,12 +29,15 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 
 # Reset language to English if it was switched to Hindi
+- scroll
 - tapOn:
     text: "🇬🇧 switch to English"
     optional: true
+- waitForAnimationToEnd
 - tapOn:
     text: "OK"
     optional: true
+- waitForAnimationToEnd
 
 # Try signing out before scrolling (e.g. for Admin Dashboard where it's at the top)
 - tapOn:
@@ -48,6 +63,42 @@ appId: com.capsulit.app
     text: "साइन आउट करें"
     optional: true
 - waitForAnimationToEnd
+
+# Enable Mock Mode via Developer Menu if not already enabled
+- scroll
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "v1.0.14 (Build 2)"
+    optional: true
+- tapOn:
+    text: "Mock Mode: Enable"
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true
+- tapOn:
+    text: "Close"
+    optional: true
+- waitForAnimationToEnd
+
+
 
 
 

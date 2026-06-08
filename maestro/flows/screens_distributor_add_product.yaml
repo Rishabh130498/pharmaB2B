@@ -18,11 +18,13 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9999999998"
+- hideKeyboard
 - tapOn: "Send OTP"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -52,13 +54,18 @@ appId: com.capsulit.app
 - inputText: "Cipla Ltd"
 - hideKeyboard
 
-- scroll
-- tapOn:
-    text: "Retail Price"
+- scrollUntilVisible:
+    element:
+      text: "MRP Price (₹) *"
+    direction: DOWN
+- tapOn: "Retail Price"
 - inputText: "250"
 
-- tapOn:
-    text: "B2B Price"
+- scrollUntilVisible:
+    element:
+      text: "Trade Price (₹) *"
+    direction: DOWN
+- tapOn: "B2B Price"
 - inputText: "200"
 
 # Valid submit
@@ -77,7 +84,7 @@ appId: com.capsulit.app
 - tapOn: "Manage"
 - waitForAnimationToEnd
 - scroll
-- tapOn: "Sign Out Account"
+- tapOn: ".*Sign Out.*"
 - assertVisible: "Sign In / Login"
 
 

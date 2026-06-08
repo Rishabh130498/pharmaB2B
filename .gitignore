@@ -68,10 +68,6 @@ mobile/ios/build/
 .expo/
 .expo-shared/
 
-# Mobile-specific env files
-mobile/.env
-mobile/.env.*
-
 # Maestro files
 maestro/.env.maestro
 maestro/.maestro-reports/

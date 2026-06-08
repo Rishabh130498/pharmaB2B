@@ -125,8 +125,8 @@ function Disable-Animations() {
 }
 
 function Install-Apk() {
-    $apkDebug = Join-Path $ProjectRoot "android\app\build\outputs\apk\debug\app-debug.apk"
-    $apkRelease = Join-Path $ProjectRoot "android\app\build\outputs\apk\release\app-release.apk"
+    $apkDebug = Join-Path $ProjectRoot "mobile\android\app\build\outputs\apk\debug\app-debug.apk"
+    $apkRelease = Join-Path $ProjectRoot "mobile\android\app\build\outputs\apk\release\app-release.apk"
     $apk = $null
     if (Test-Path $apkRelease) { $apk = $apkRelease }
     elseif (Test-Path $apkDebug) { $apk = $apkDebug }
@@ -149,7 +149,7 @@ function Invoke-MaestroTests() {
     $flows = @()
     if ($SpecificFlows -and $SpecificFlows.Count -gt 0) {
         foreach ($sf in $SpecificFlows) {
-            $resolved = if (System.IO.Path::IsPathRooted($sf)) { $sf } else { Join-Path $ProjectRoot $sf }
+            $resolved = if ([System.IO.Path]::IsPathRooted($sf)) { $sf } else { Join-Path $ProjectRoot $sf }
             if (Test-Path $resolved) {
                 $flows += $resolved
             } else {
@@ -304,7 +304,7 @@ function Export-RetryScript($failedFlows) {
     foreach ($flow in $failedFlows) {
         $relative = $flow
         if ($flow.StartsWith($ProjectRoot)) {
-            $relative = $flow.Substring($ProjectRoot.Length).TrimStart([char]'Reference' -join '\')
+            $relative = $flow.Substring($ProjectRoot.Length).TrimStart([char]92 -join '\')
         }
         $flowPathsList += '"' + $relative + '"'
     }

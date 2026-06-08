@@ -8,6 +8,8 @@ export const storageKeys = {
   USER: 'auth_user',
   ROLE: 'auth_role',
   LANGUAGE: 'selected_language',
+  ENVIRONMENT: 'auth_environment',
+  MOCK_MODE: 'auth_mock_mode',
 };
 
 export const storageService = {
@@ -54,6 +56,23 @@ export const storageService = {
   },
   getLanguage: (): string => {
     return storage.getString(storageKeys.LANGUAGE) || 'en';
+  },
+
+  // Environment selection
+  setEnvironment: (env: 'local' | 'production') => {
+    storage.set(storageKeys.ENVIRONMENT, env);
+  },
+  getEnvironment: (): 'local' | 'production' | undefined => {
+    return storage.getString(storageKeys.ENVIRONMENT) as 'local' | 'production' | undefined;
+  },
+
+  // Mock mode selection
+  setMockMode: (enabled: boolean) => {
+    storage.set(storageKeys.MOCK_MODE, enabled ? 'true' : 'false');
+  },
+  getMockMode: (): boolean => {
+    const val = storage.getString(storageKeys.MOCK_MODE);
+    return val === undefined ? true : val === 'true';
   },
 
   // Clear

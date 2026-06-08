@@ -8,31 +8,16 @@ appId: com.capsulit.app
 #   - Coverage zip codes section visible and editable
 #   - Save changes button triggers success
 # ─────────────────────────────────────────────────────
-- launchApp
-- runFlow: subflow_logout.yaml
-
-# Login as admin
-- tapOn:
-      id: "mobile_input"
-- eraseText: 20
-- inputText: "9999999999"
-- tapOn: "Send OTP"
-- tapOn:
-      id: "otp_input"
-- eraseText: 20
-- inputText: "123456"
-- tapOn: "Verify OTP"
-
-- tapOn: "Verify & Proceed"
+- runFlow: subflow_login_admin.yaml
 
 # Navigate to Distributor Configuration
 - tapOn: "Distributor Configuration"
 - waitForAnimationToEnd
-- assertVisible: "Distributor"
+- assertVisible: "Wholesaler Terminal Profile"
 
-# -- Cleanup: navigate to dashboard and sign out --
-- tapOn: "Dashboard"
+# -- Cleanup: go back to dashboard tab then sign out --
+- tapOn:
+    text: "← Back"
+    optional: true
 - waitForAnimationToEnd
-- scroll
-- tapOn: "Sign Out"
-- assertVisible: "Sign In / Login"
+- runFlow: subflow_logout.yaml

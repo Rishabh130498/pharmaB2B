@@ -21,7 +21,7 @@ appId: com.capsulit.app
 
 # Form validation test: submit empty
 - tapOn: "Submit Registration"
-- assertVisible: "Store name is required"
+- assertVisible: "Store Name is required"
 
 # Input details
 - tapOn:
@@ -35,22 +35,27 @@ appId: com.capsulit.app
 - tapOn:
     id: "phone_input"
 - inputText: "8888888880"
+- hideKeyboard
 
 - tapOn:
     id: "address_input"
 - inputText: "123, Shastri Circle, Udaipur"
+- hideKeyboard
 
 - tapOn:
     id: "pincode_input"
 - inputText: "313001"
+- hideKeyboard
 
 - tapOn:
     id: "license_number_input"
 - inputText: "DL-UDA-88888"
+- hideKeyboard
 
 # Document upload simulation
-- tapOn: "📤 Upload License File"
-- assertVisible: "📄 Change License File"
+- tapOn: ".*Upload License File"
+- tapOn: "OK"
+- assertVisible: ".*Change License File"
 
 # Submit form
 - tapOn: "Submit Registration"

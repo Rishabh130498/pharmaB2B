@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.14] (Mobile) - 2026-06-08
+
+### Added
+- **App Version Overlay**: Integrated a transparent overlay in [App.tsx](file:///d:/Projects/antigravity/pharmaB2B/mobile/src/App.tsx) to display the current app version (e.g., "v1.0.13") at the top-left corner in Development mode.
+
+### Fixed
+- **E2E Maestro Test Suite**: Resolved failures and layout/timing issues across multiple flow tests. Fixed keyboard coverage/blockages by introducing `hideKeyboard` steps during form entries (pincode, address, OTP, and registration flows). Resolved scroll syntax errors by migrating to standard swipe directions, added dynamic scrolling coordinates for horizontal card carousels, and handled content shift buttons. Dismissed modal GST file attachment dialogues prior to button text state validation.
+
+## [1.0.13] (Mobile) - 2026-06-07
+
+### Fixed
+- **E2E Profile Completion & Pending Test Flows**: Resolved login blocking of pending and incomplete profile accounts in E2E tests by introducing mobile number suffix `6` (`9999999996`) for verified retailers with incomplete profiles, and updated the mock client's verify handler to match real backend behavior (allowing pending login routing to the `PendingScreen` instead of blocking with a 403 error).
+- **Maestro Test Automation Scripts**: Replaced relative path `.\flows` with `"$PSScriptRoot\flows"` in `run_emulator_tests.ps1` and `run_tests.ps1` to ensure tests execute successfully when run from different directories (such as the project root).
+
 ## [1.0.12] (Mobile) / [1.0.5] (Backend) - 2026-06-07
 
 ### Added

@@ -12,7 +12,7 @@ const customDomain = process.env.R2_PUBLIC_CUSTOM_DOMAIN;
 
 // Dev mock validation check
 const isMock =
-  !accountId ||
+  !(process.env.R2_ENDPOINT || accountId) ||
   !accessKeyId ||
   !secretAccessKey ||
   accessKeyId === 'your-r2-access-key-id' ||
@@ -23,11 +23,12 @@ let s3Client: S3Client | null = null;
 if (!isMock) {
   s3Client = new S3Client({
     region: 'auto',
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: accessKeyId!,
       secretAccessKey: secretAccessKey!,
     },
+    forcePathStyle: true,
   });
 }
 

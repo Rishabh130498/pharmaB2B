@@ -15,7 +15,7 @@ const bucketName = process.env.R2_BUCKET_NAME || 'pharma-b2b';
 const customDomain = process.env.R2_PUBLIC_CUSTOM_DOMAIN;
 
 const r2Configured =
-  accountId &&
+  (accountId || process.env.R2_ENDPOINT) &&
   accessKeyId &&
   secretAccessKey &&
   accessKeyId !== 'your-r2-access-key-id' &&
@@ -25,11 +25,12 @@ let s3Client: S3Client | null = null;
 if (r2Configured) {
   s3Client = new S3Client({
     region: 'auto',
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    endpoint: process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: accessKeyId!,
       secretAccessKey: secretAccessKey!,
     },
+    forcePathStyle: true,
   });
 }
 

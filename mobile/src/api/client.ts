@@ -6,10 +6,23 @@ import appConfig from '../../app.json';
 
 import { logger } from '../utils/logger';
 
-// Toggle mock mode here
-const USE_MOCK = true;
+// Toggle mock mode here (for backend/api's)
+export let USE_MOCK = storageService.getMockMode();
 
-const baseURL = Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
+export function setMockModeState(enabled: boolean) {
+  USE_MOCK = enabled;
+}
+
+const PRODUCTION_URL = 'https://capsulit.onrender.com'; // Replace with your actual Render URL
+const LOCAL_URL = Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
+
+const savedEnv = storageService.getEnvironment();
+const defaultEnv = savedEnv || (__DEV__ ? 'local' : 'production');
+const baseURL = defaultEnv === 'local' ? LOCAL_URL : PRODUCTION_URL;
+
+export function setClientBaseURL(env: 'local' | 'production') {
+  client.defaults.baseURL = env === 'local' ? LOCAL_URL : PRODUCTION_URL;
+}
 
 const client = axios.create({
   baseURL,
@@ -366,9 +379,13 @@ export const apiService = {
           role = 'RETAILER';
           accountStatus = 'PENDING';
           profileComplete = false;
+        } else if (normPhone.endsWith('6')) {
+          role = 'RETAILER';
+          accountStatus = 'VERIFIED';
+          profileComplete = false;
         }
 
-        if (accountStatus === 'PENDING' || accountStatus === 'REJECTED') {
+        if (accountStatus === 'REJECTED') {
           data = { success: false, error: { message: `Your account status is ${accountStatus}. Access is restricted.` } };
           return { data, status: 403, statusText: 'Forbidden', headers: {}, config: config || {} } as AxiosResponse<T>;
         }

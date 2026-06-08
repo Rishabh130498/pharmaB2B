@@ -19,11 +19,13 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
+- hideKeyboard
 - tapOn: "Send OTP"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -54,8 +56,8 @@ appId: com.capsulit.app
 # Add a product to cart (first available In Stock product)
 - scrollUntilVisible:
     element:
-      text: "In Stock"
-- tapOn: "+ Add To Cart"
+      text: ".*In Stock"
+- tapOn: ".*Add To Cart"
 - waitForAnimationToEnd
 
 # Cart badge should now appear (badge shows count)
@@ -71,7 +73,7 @@ appId: com.capsulit.app
 - tapOn: "Account"
 - waitForAnimationToEnd
 - scroll
-- tapOn: "Sign Out Account"
+- tapOn: ".*Sign Out.*"
 - assertVisible: "Sign In / Login"
 
 

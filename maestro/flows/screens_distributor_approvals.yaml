@@ -6,14 +6,19 @@ appId: com.capsulit.app
 # ─────────────────────────────────────────────────────
 - launchApp:
     clearState: true
+- runFlow: subflow_logout.yaml
 
 # 1. Login as Distributor (ends in 8)
 - runFlow: subflow_login_distributor.yaml
 
 # 2. Go to Manage -> Credit Limits -> Pending approvals
 - tapOn: "Manage"
-- tapOn: "💳 Manage Credit Limits"
-- assertVisible: "Review Pending Retailer Approvals"
+- scrollUntilVisible:
+    element:
+      text: ".*Manage Credit Limits"
+    direction: DOWN
+- tapOn: ".*Manage Credit Limits"
+- assertVisible: ".*Review Pending Retailer Approvals"
 - tapOn:
     id: "pending_approvals_banner"
 
@@ -42,3 +47,10 @@ appId: com.capsulit.app
 
 # 7. List should now be empty
 - assertVisible: "All caught up! No pending retailer approvals."
+
+# -- Cleanup: sign out so next flow starts fresh --
+- tapOn: "Manage"
+- waitForAnimationToEnd
+- scroll
+- tapOn: ".*Sign Out.*"
+- assertVisible: "Sign In / Login"

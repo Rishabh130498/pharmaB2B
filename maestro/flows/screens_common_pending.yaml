@@ -15,18 +15,7 @@ appId: com.capsulit.app
     clearState: true
 - runFlow: subflow_logout.yaml
 
-# Login as PENDING retailer (phone ending in 7)
-- tapOn:
-    id: "mobile_input"
-- eraseText: 20
-- inputText: "9999999997"
-- tapOn: "Send OTP"
-- tapOn:
-    id: "otp_input"
-- eraseText: 20
-- inputText: "123456"
-- tapOn: "Verify OTP"
-- tapOn: "Verify & Proceed"
+- runFlow: subflow_login_pending.yaml
 
 # Should land on Pending screen
 - assertVisible: "Account Under Review"
@@ -48,6 +37,7 @@ appId: com.capsulit.app
 
 # Sign out
 - tapOn: "Sign Out Account"
+- waitForAnimationToEnd
 - assertVisible: "Sign In / Login"
 
 

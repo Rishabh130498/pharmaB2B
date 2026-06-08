@@ -15,18 +15,7 @@ appId: com.capsulit.app
     clearState: true
 - runFlow: subflow_logout.yaml
 
-# Login
-- tapOn:
-    id: "mobile_input"
-- eraseText: 20
-- inputText: "9876543210"
-- tapOn: "Send OTP"
-- tapOn:
-    id: "otp_input"
-- eraseText: 20
-- inputText: "123456"
-- tapOn: "Verify OTP"
-- tapOn: "Verify & Proceed"
+- runFlow: subflow_login_retailer_verified.yaml
 
 # Add product to cart
 - scrollUntilVisible:

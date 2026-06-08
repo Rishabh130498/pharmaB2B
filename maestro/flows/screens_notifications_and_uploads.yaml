@@ -16,12 +16,13 @@ appId: com.capsulit.app
 - tapOn:
     id: "mobile_input"
 - inputText: "9876543210"
-- tapOn: "Sign In / Login"
+- hideKeyboard
 - tapOn: "Send OTP"
 - assertVisible: "Enter 6-Digit Code"
 - tapOn:
     id: "otp_input"
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -29,19 +30,35 @@ appId: com.capsulit.app
 - tapOn: "Account"
 - waitForAnimationToEnd
 
+# Reset language if it was Hindi
+- scroll
+- tapOn:
+    text: "🇬🇧 switch to English"
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: "OK"
+    optional: true
+- waitForAnimationToEnd
+- swipe:
+    direction: DOWN
+
 # Test Document Viewer (View License Document)
-- tapOn: "📄 View License Document"
+- tapOn: ".*View License Document"
 - waitForAnimationToEnd
 - assertVisible: "Drug License File"
-- assertVisible: "✕ Close"
+- assertVisible: ".*Close"
 - tapOn: "💾"
 - assertVisible: "Download Complete"
 - tapOn: "OK"
-- tapOn: "✕ Close"
+- tapOn: ".*Close"
 
 # Test Image Picker Edit Visibility
-- scroll
-- tapOn: "Edit Profile Credentials"
+- scrollUntilVisible:
+    element:
+      text: ".*Edit Profile Credentials"
+    direction: DOWN
+- tapOn: ".*Edit Profile Credentials"
 - waitForAnimationToEnd
 - assertVisible: "Take Photo"
 - assertVisible: "Gallery"
@@ -64,6 +81,9 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 - assertVisible: "Order ID: #.*"
 - assertVisible: "Ordered Products"
+
+# -- Cleanup: sign out so next flow starts fresh --
+- runFlow: subflow_logout.yaml
 
 
 

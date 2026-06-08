@@ -14,11 +14,94 @@ import {
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { mobileSchema } from '../../utils/validation';
-import { apiService } from '../../api/client';
+import { apiService, setMockModeState, setClientBaseURL } from '../../api/client';
+import { storageService } from '../../utils/storage';
 import appConfig from '../../../app.json';
 
 export default function LoginScreen({ navigation }: any) {
   const [loading, setLoading] = useState(false);
+  const [tapCount, setTapCount] = useState(0);
+  const [lastTap, setLastTap] = useState(0);
+
+  const showEnvironmentSelection = () => {
+    const currentEnv = storageService.getEnvironment() || 'local';
+    Alert.alert(
+      '🌐 Select API Server',
+      `Current: ${currentEnv.toUpperCase()}`,
+      [
+        {
+          text: 'Local Backend (10.0.2.2:5000)',
+          onPress: () => {
+            storageService.setEnvironment('local');
+            setClientBaseURL('local');
+            Alert.alert('Success', 'API environment switched to Local Backend.');
+          },
+        },
+        {
+          text: 'Production Backend (Render)',
+          onPress: () => {
+            storageService.setEnvironment('production');
+            setClientBaseURL('production');
+            Alert.alert('Success', 'API environment switched to Production Backend.');
+          },
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ]
+    );
+  };
+
+  const showDeveloperMenu = () => {
+    const isMock = storageService.getMockMode();
+    const env = storageService.getEnvironment() || 'local';
+
+    Alert.alert(
+      '🔧 Developer Settings',
+      `Mock Mode: ${isMock ? 'ENABLED (Offline)' : 'DISABLED (Real DB)'}\nAPI Environment: ${isMock ? 'N/A (Mocked)' : env.toUpperCase()}\n\nSelect an option to configure:`,
+      [
+        {
+          text: isMock ? 'Mock Mode: Disable' : 'Mock Mode: Enable',
+          onPress: () => {
+            const nextMock = !isMock;
+            storageService.setMockMode(nextMock);
+            setMockModeState(nextMock);
+            Alert.alert('Success', `Mock Mode is now ${nextMock ? 'ENABLED (Offline)' : 'DISABLED (Real DB)'}.`);
+          },
+        },
+        {
+          text: 'API Server Environment',
+          onPress: () => {
+            if (isMock) {
+              Alert.alert('Cannot Configure', 'API Server selection is disabled because Mock Mode is enabled. Disable Mock Mode first.');
+              return;
+            }
+            showEnvironmentSelection();
+          },
+        },
+        {
+          text: 'Close',
+          style: 'cancel',
+        },
+      ]
+    );
+  };
+
+  const handleVersionTap = () => {
+    const now = Date.now();
+    if (now - lastTap > 2000) {
+      setTapCount(1);
+    } else {
+      const nextCount = tapCount + 1;
+      setTapCount(nextCount);
+      if (nextCount === 7) {
+        setTapCount(0);
+        showDeveloperMenu();
+      }
+    }
+    setLastTap(now);
+  };
 
   const {
     control,
@@ -118,9 +201,11 @@ export default function LoginScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.versionFooter}>
-          v{appConfig.version} (Build {appConfig.build})
-        </Text>
+        <TouchableOpacity activeOpacity={0.8} onPress={handleVersionTap}>
+          <Text style={styles.versionFooter}>
+            v{appConfig.version} (Build {appConfig.build})
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );

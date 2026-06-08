@@ -19,11 +19,13 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
+- hideKeyboard
 - tapOn: "Send OTP"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -31,30 +33,49 @@ appId: com.capsulit.app
 - tapOn: "Account"
 - waitForAnimationToEnd
 
+# Reset language if it was Hindi
+- scroll
+- tapOn:
+    text: "🇬🇧 switch to English"
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: "OK"
+    optional: true
+- waitForAnimationToEnd
+- swipe:
+    direction: DOWN
+
 # Assertions
 - assertVisible: "Retailer Profile"
 - assertVisible: "KYC & Credentials"
 - assertVisible: "VERIFIED"
 - scrollUntilVisible:
     element:
-      text: "Edit Profile Credentials"
-- assertVisible: "Edit Profile Credentials"
-- assertVisible: "Sign Out Account"
+      text: ".*Edit Profile Credentials"
+- assertVisible: ".*Edit Profile Credentials"
+- assertVisible: ".*Sign Out.*"
 
 # Language toggle test
-- tapOn: "🇮🇳 switch to हिंदी (Hindi)"
+- tapOn: ".*switch to हिंदी.*"
 - waitForAnimationToEnd
-- assertVisible: "भाषा परिवर्तित"
+- assertVisible: ".*भाषा परिवर्तित.*"
 - tapOn: "OK"
 
 # Switch back
-- tapOn: "🇬🇧 switch to English"
+- tapOn: ".*switch to English"
 - waitForAnimationToEnd
 - tapOn: "OK"
 - waitForAnimationToEnd
 
 # Edit Profile test - tapping the button sets isEditing=true inline (no navigation)
+- scrollUntilVisible:
+    element:
+      text: "Edit Profile Credentials"
+    direction: DOWN
 - tapOn: "Edit Profile Credentials"
+- waitForAnimationToEnd
+- scroll
 - assertVisible: "Save Changes"
 - tapOn: "Save Changes"
 - waitForAnimationToEnd
@@ -63,6 +84,6 @@ appId: com.capsulit.app
 # Sign out test
 - scrollUntilVisible:
     element:
-      text: "Sign Out Account"
-- tapOn: "Sign Out Account"
+      text: ".*Sign Out.*"
+- tapOn: ".*Sign Out.*"
 - assertVisible: "Sign In / Login"

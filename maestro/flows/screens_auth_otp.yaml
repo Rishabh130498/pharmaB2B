@@ -22,6 +22,7 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
+- hideKeyboard
 - tapOn: "Send OTP"
 
 # Now on OTP screen — assert key single-node UI elements
@@ -39,7 +40,6 @@ appId: com.capsulit.app
 - hideKeyboard
 
 # Verify and proceed
-- tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 - waitForAnimationToEnd
 
@@ -50,7 +50,7 @@ appId: com.capsulit.app
 - tapOn: "Account"
 - waitForAnimationToEnd
 - scroll
-- tapOn: "Sign Out Account"
+- tapOn: ".*Sign Out.*"
 - waitForAnimationToEnd
 
 # ── Back-navigation test: now we're at login screen ──
@@ -59,9 +59,9 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
+- hideKeyboard
 - tapOn: "Send OTP"
 - assertVisible: "Verify OTP"
-- tapOn: "Verify OTP"
 - tapOn: "← Edit Number"
 - assertVisible: "Sign In / Login"
 

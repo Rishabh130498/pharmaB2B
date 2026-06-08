@@ -8,18 +8,20 @@ appId: com.capsulit.app
     clearState: true
 - runFlow: subflow_logout.yaml
 
-# 1. Login with a profileComplete = false retailer (e.g. phone ending in 7)
+# 1. Login with a profileComplete = false retailer (e.g. phone ending in 6)
 - assertVisible: "Sign In / Login"
 - tapOn:
     id: "mobile_input"
 - eraseText: 20
-- inputText: "9999999997"
+- inputText: "9999999996"
+- hideKeyboard
 - tapOn: "Send OTP"
 - assertVisible: "Enter 6-Digit Code"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -35,19 +37,25 @@ appId: com.capsulit.app
 
 # 4. Log out and log back in to verify it shows up again if not saved
 - tapOn: "Account"
-- tapOn: "Sign Out"
+- scrollUntilVisible:
+    element:
+      text: ".*Sign Out.*"
+    direction: DOWN
+- tapOn: ".*Sign Out.*"
 
 - assertVisible: "Sign In / Login"
 - tapOn:
     id: "mobile_input"
 - eraseText: 20
-- inputText: "9999999997"
+- inputText: "9999999996"
+- hideKeyboard
 - tapOn: "Send OTP"
 - assertVisible: "Enter 6-Digit Code"
 - tapOn:
     id: "otp_input"
 - eraseText: 20
 - inputText: "123456"
+- hideKeyboard
 - tapOn: "Verify OTP"
 - tapOn: "Verify & Proceed"
 
@@ -61,10 +69,12 @@ appId: com.capsulit.app
 - tapOn:
     id: "popup_gst_input"
 - inputText: "08AAAAA1111A1Z1"
+- hideKeyboard
 
 - tapOn:
     id: "popup_gst_file_button"
-- assertVisible: "📄 Certificate Attached"
+- tapOn: "OK"
+- assertVisible: ".*Certificate Attached.*"
 
 - tapOn:
     id: "popup_submit_button"

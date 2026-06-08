@@ -11,18 +11,7 @@ appId: com.capsulit.app
     clearState: true
 - runFlow: subflow_logout.yaml
 
-# Login as admin
-- tapOn:
-    id: "mobile_input"
-- eraseText: 20
-- inputText: "9999999999"
-- tapOn: "Send OTP"
-- tapOn:
-    id: "otp_input"
-- eraseText: 20
-- inputText: "123456"
-- tapOn: "Verify OTP"
-- tapOn: "Verify & Proceed"
+- runFlow: subflow_login_admin.yaml
 
 # Navigate to Orders → Detail
 - tapOn: "Orders"
@@ -42,6 +31,7 @@ appId: com.capsulit.app
 - waitForAnimationToEnd
 - scroll
 - tapOn: "Sign Out"
+- waitForAnimationToEnd
 - assertVisible: "Sign In / Login"
 
 

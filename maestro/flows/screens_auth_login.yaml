@@ -27,6 +27,7 @@ appId: com.capsulit.app
     id: "mobile_input"
 - eraseText: 20
 - inputText: "9876543210"
+- hideKeyboard
 - tapOn: "Send OTP"
 
 # Should navigate to OTP screen
