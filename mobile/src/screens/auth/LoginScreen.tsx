@@ -24,7 +24,7 @@ export default function LoginScreen({ navigation }: any) {
   const [lastTap, setLastTap] = useState(0);
 
   const showEnvironmentSelection = () => {
-    const currentEnv = storageService.getEnvironment() || 'local';
+    const currentEnv = storageService.getEnvironment() || (__DEV__ ? 'local' : 'production');
     Alert.alert(
       '🌐 Select API Server',
       `Current: ${currentEnv.toUpperCase()}`,
@@ -55,7 +55,7 @@ export default function LoginScreen({ navigation }: any) {
 
   const showDeveloperMenu = () => {
     const isMock = storageService.getMockMode();
-    const env = storageService.getEnvironment() || 'local';
+    const env = storageService.getEnvironment() || (__DEV__ ? 'local' : 'production');
 
     Alert.alert(
       '🔧 Developer Settings',
